@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Remi Famiglia</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#18181c">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
@@ -123,6 +127,20 @@
   .ranking-row.mihai  .ranking-score { color: var(--mihai); }
 
   .ranking-diff { font-size: 0.82rem; color: var(--accent2); text-align: right; font-weight: 500; flex-shrink: 0; }
+  .ranking-wins { font-size: 0.75rem; color: var(--muted); flex-shrink: 0; }
+  .year-pills { margin-bottom: 16px; }
+  .ranking-note { font-size: 0.75rem; color: var(--muted); margin-top: 12px; }
+
+  /* FUN STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .stat-tile { background: var(--surface2); border-radius: 10px; padding: 14px 16px; border-left: 4px solid var(--border); }
+  .stat-tile.ana    { border-left-color: var(--ana); }
+  .stat-tile.cezi   { border-left-color: var(--cezi); }
+  .stat-tile.bogdan { border-left-color: var(--bogdan); }
+  .stat-tile.mihai  { border-left-color: var(--mihai); }
+  .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 6px; }
+  .stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 1px; }
+  .stat-detail { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
   /* VIBES */
   .vibes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -638,12 +656,18 @@
 
   <div class="card fade-in">
     <div class="card-title">Rankings</div>
+    <div class="filter-pills year-pills" id="year-pills"></div>
     <div id="rankings"><div class="loading dot-anim">Loading</div></div>
   </div>
 
   <div class="card fade-in">
     <div class="card-title">Vibes 🌡️</div>
     <div class="vibes-grid" id="vibes"><div class="loading dot-anim">Loading</div></div>
+  </div>
+
+  <div class="card fade-in">
+    <div class="card-title">Fun Stats 🎲</div>
+    <div class="stats-grid" id="stats"><div class="loading dot-anim">Loading</div></div>
   </div>
 
   <div class="card fade-in">
@@ -767,6 +791,7 @@ let allData = [];
 let chartInstance = null;
 let barChartInstance = null;
 let activeFilter = 20;
+let rankingYear = null; // null = all time, otherwise e.g. 2026
 let editingRow = null; // { rowIndex, gameNum }
 let chartView = 'points';
 let winsChartInstance = null;
@@ -825,11 +850,52 @@ async function loadData() {
     allData = await res.json();
     renderRankings();
     renderVibes();
+    renderStats();
     renderChart();
     renderHistory();
   } catch(e) {
     document.getElementById('rankings').innerHTML = '<span style="color:var(--accent2)">Failed to load data. Check your connection.</span>';
   }
+}
+
+// Sends an action to the Apps Script and only resolves if the script
+// answered { success: true }. Anything else (network error, Google error
+// page, or a refusal such as "changed") throws, so the UI never shows
+// "Saved!" for a save that didn't happen.
+async function postAction(payload) {
+  const res = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'text/plain' }
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* not JSON = script error page */ }
+  if (!data || data.success !== true) {
+    const err = new Error((data && data.error) || 'failed');
+    err.code = data && data.error;
+    throw err;
+  }
+  return data;
+}
+
+// The game as it was when the edit window opened. The Apps Script compares
+// it with the sheet row before changing anything, so a row that moved
+// (someone added/deleted a game meanwhile) is never overwritten by mistake.
+function snapshotRow(row) {
+  const snap = { Date: row['Date'] === undefined ? '' : row['Date'], Winner: row['Winner'] === undefined ? '' : row['Winner'] };
+  PLAYERS.forEach(p => { snap[p] = row[p] === undefined ? '' : row[p]; });
+  return snap;
+}
+
+// Today's date in the phone's own time zone (not UTC), as YYYY-MM-DD.
+function localToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function saveErrorText(e) {
+  if (e && e.code === 'changed') return '✗ Someone changed the games since you opened this. Reloaded – please try again.';
+  return '✗ Save failed. Try again.';
 }
 
 function getTotal(player) {
@@ -866,24 +932,118 @@ function getStreak(player) {
 
 // ─── RENDER ───────────────────────────────────────────────────────────────────
 
+function rowYear(row) {
+  const d = parseDate(row['Date']);
+  return d ? d.getFullYear() : null;
+}
+
+function setRankingYear(year) {
+  rankingYear = year;
+  renderRankings();
+}
+
+function renderYearPills() {
+  const years = [...new Set(allData.map(rowYear).filter(y => y !== null))].sort((a, b) => b - a);
+  if (rankingYear !== null && !years.includes(rankingYear)) rankingYear = null;
+  const pill = (label, year) =>
+    `<button class="pill${rankingYear === year ? ' active' : ''}" onclick="setRankingYear(${year})">${label}</button>`;
+  document.getElementById('year-pills').innerHTML =
+    years.length ? pill('All time', null) + years.map(y => pill(y, y)).join('') : '';
+}
+
 function renderRankings() {
-  const totals = PLAYERS.map(p => ({ name: p, score: getTotal(p) }));
+  renderYearPills();
+  const rows = rankingYear === null ? allData : allData.filter(r => rowYear(r) === rankingYear);
+  const sum = p => rows.reduce((acc, row) => { const v = parseFloat(row[p]); return acc + (isNaN(v) ? 0 : v); }, 0);
+  const wins = p => rows.filter(row => String(row['Winner'] || '').trim() === p).length;
+  const totals = PLAYERS.map(p => ({ name: p, score: sum(p), wins: wins(p) }));
   totals.sort((a, b) => b.score - a.score);
   const leader = totals[0].score;
-  const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+  const medals = rankingYear === null ? ['🥇', '🥈', '🥉', '4️⃣'] : ['🏆', '🥈', '🥉', '4️⃣'];
+  const note = rankingYear === null
+    ? ''
+    : `<div class="ranking-note">${rows.length} game${rows.length === 1 ? '' : 's'} in ${rankingYear}. Games without a date only count in All time.</div>`;
   document.getElementById('rankings').innerHTML = `<div class="ranking-list">${
     totals.map((p, i) => {
       const diff = p.score - leader;
       const diffStr = i === 0 ? '' : `${diff.toLocaleString()} pts`;
       const scoreStr = (p.score > 0 ? '+' : '') + p.score.toLocaleString();
+      const winsStr = p.wins ? `👑 ${p.wins}` : '';
       return `<div class="ranking-row ${p.name.toLowerCase()}">
         <div class="ranking-pos">${medals[i]}</div>
         <div class="ranking-name">${p.name}</div>
+        <div class="ranking-wins">${winsStr}</div>
         <div class="ranking-score">${scoreStr}</div>
         <div class="ranking-diff">${diffStr}</div>
       </div>`;
     }).join('')
-  }</div>`;
+  }</div>${note}`;
+}
+
+// ─── FUN STATS ────────────────────────────────────────────────────────────────
+
+function computeStats(data) {
+  const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
+  const gameLabel = i => {
+    const d = formatDateTable(data[i]['Date']);
+    return `Game #${i + 1}${d === '—' ? '' : ' · ' + d}`;
+  };
+  let best = null, worst = null, margin = null;
+  data.forEach((row, i) => {
+    const vals = PLAYERS.map(p => ({ p, v: num(row[p]) })).filter(x => x.v !== null);
+    vals.forEach(({ p, v }) => {
+      if (!best  || v > best.value)  best  = { player: p, value: v, game: i };
+      if (!worst || v < worst.value) worst = { player: p, value: v, game: i };
+    });
+    if (vals.length >= 2) {
+      const sorted = vals.slice().sort((a, b) => b.v - a.v);
+      const m = sorted[0].v - sorted[1].v;
+      if (sorted[0].v !== sorted[1].v && (!margin || m > margin.value)) margin = { player: sorted[0].p, value: m, game: i };
+    }
+  });
+
+  // Wins only exist for games where a winner was recorded
+  const winCounts = {}; PLAYERS.forEach(p => winCounts[p] = 0);
+  let streak = null, cur = null, curLen = 0, curStart = 0;
+  data.forEach((row, i) => {
+    const w = String(row['Winner'] || '').trim();
+    if (!w || !(w in winCounts)) return;
+    winCounts[w]++;
+    if (w === cur) curLen++; else { cur = w; curLen = 1; curStart = i; }
+    if (!streak || curLen > streak.value) streak = { player: w, value: curLen, from: curStart, to: i };
+  });
+  const mostWinsP = PLAYERS.slice().sort((a, b) => winCounts[b] - winCounts[a])[0];
+  const mostWins = winCounts[mostWinsP] ? { player: mostWinsP, value: winCounts[mostWinsP] } : null;
+
+  const last = data.slice(-10);
+  let form = null;
+  if (last.length) {
+    PLAYERS.forEach(p => {
+      const avg = last.reduce((a, row) => a + (num(row[p]) || 0), 0) / last.length;
+      if (!form || avg > form.value) form = { player: p, value: avg, games: last.length };
+    });
+  }
+  return { best, worst, margin, mostWins, streak, form, gameLabel };
+}
+
+function renderStats() {
+  const el = document.getElementById('stats');
+  if (!allData.length) { el.innerHTML = '<div class="stat-detail">No games yet.</div>'; return; }
+  const s = computeStats(allData);
+  const fmt = v => (v > 0 ? '+' : '') + Math.round(v).toLocaleString();
+  const tile = (label, player, value, detail) => `<div class="stat-tile ${player ? player.toLowerCase() : ''}">
+      <div class="stat-label">${label}</div>
+      <div class="stat-value" style="color:${player ? COLORS[player] : 'var(--muted)'}">${player ? player + ' ' + value : '—'}</div>
+      <div class="stat-detail">${detail}</div>
+    </div>`;
+  el.innerHTML = [
+    s.best     ? tile('Best single game', s.best.player, fmt(s.best.value), s.gameLabel(s.best.game)) : '',
+    s.worst    ? tile('Worst single game', s.worst.player, fmt(s.worst.value), s.gameLabel(s.worst.game)) : '',
+    s.margin   ? tile('Biggest winning margin', s.margin.player, '+' + Math.round(s.margin.value).toLocaleString(), 'ahead of 2nd place · ' + s.gameLabel(s.margin.game)) : '',
+    tile('Most wins', s.mostWins && s.mostWins.player, s.mostWins ? `👑 ${s.mostWins.value}` : '', 'games with a recorded winner'),
+    tile('Longest winning streak', s.streak && s.streak.player, s.streak ? `${s.streak.value} in a row` : '', s.streak ? `Game #${s.streak.from + 1} to #${s.streak.to + 1}` : 'games with a recorded winner'),
+    s.form     ? tile(`Best form · last ${s.form.games}`, s.form.player, fmt(s.form.value), 'average points per game') : '',
+  ].join('');
 }
 
 function renderVibes() {
@@ -1113,7 +1273,7 @@ function openModal(rowIndex, gameNum) {
 
   // Saved scores are FINAL values (Atu / 2x / Winner bonus already included).
   // Remember who the saved winner was so the +100 is never added twice.
-  editingRow = { rowIndex, gameNum, origWinner: String(row['Winner'] || '').trim() };
+  editingRow = { rowIndex, gameNum, origWinner: String(row['Winner'] || '').trim(), expected: snapshotRow(row) };
 
   document.getElementById('modal-subtitle').textContent = `Game #${gameNum} · editing scores`;
   document.getElementById('modal-date').value = toInputDate(row['Date']);
@@ -1152,18 +1312,15 @@ async function saveEdit() {
   statusEl.textContent = 'Saving…';
 
   try {
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'updateScore', rowIndex: editingRow.rowIndex, date: dateVal, scores, winner }),
-      headers: { 'Content-Type': 'text/plain' }
-    });
+    await postAction({ action: 'updateScore', rowIndex: editingRow.rowIndex, expected: editingRow.expected, date: dateVal, scores, winner });
     statusEl.className = 'modal-status ok';
     statusEl.textContent = '✓ Saved!';
     setTimeout(closeModal, 800);
     await loadData();
   } catch(e) {
     statusEl.className = 'modal-status err';
-    statusEl.textContent = '✗ Save failed. Try again.';
+    statusEl.textContent = saveErrorText(e);
+    if (e.code === 'changed') { await loadData(); setTimeout(closeModal, 3000); return; }
     saveBtn.disabled = false;
     deleteBtn.disabled = false;
   }
@@ -1184,15 +1341,15 @@ async function confirmDelete() {
   statusEl.textContent = 'Deleting…';
 
   try {
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'deleteScore', rowIndex: editingRow.rowIndex }),
-      headers: { 'Content-Type': 'text/plain' }
-    });
+    await postAction({ action: 'deleteScore', rowIndex: editingRow.rowIndex, expected: editingRow.expected });
     setTimeout(closeModal, 400);
     await loadData();
   } catch(e) {
     statusEl.className = 'modal-status err';
+    if (e.code === 'changed') {
+      statusEl.textContent = '✗ Someone changed the games since you opened this. Nothing was deleted – please try again.';
+      await loadData(); setTimeout(closeModal, 3000); return;
+    }
     statusEl.textContent = '✗ Delete failed. Try again.';
     saveBtn.disabled = false;
     deleteBtn.disabled = false;
@@ -1224,17 +1381,17 @@ async function submitScore() {
   PLAYERS.forEach(p => { scores[p] = computeFinal('new-' + p); });
   const winner = getWinner('new');
 
-  const today = new Date().toISOString().slice(0, 10);
+  // Guard against a mis-tap saving a game where nobody scored anything
+  const isEmpty = !winner && PLAYERS.every(p => scores[p] === 0);
+  if (isEmpty && !window.confirm('No scores entered. Save an empty game anyway?')) return;
+
+  const today = localToday();
   btn.disabled = true;
   statusEl.className = 'modal-status';
   statusEl.textContent = 'Saving…';
 
   try {
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'addScore', date: today, scores, winner }),
-      headers: { 'Content-Type': 'text/plain' }
-    });
+    await postAction({ action: 'addScore', date: today, scores, winner });
     statusEl.className = 'modal-status ok';
     statusEl.textContent = '✓ Saved!';
     await loadData();
@@ -1244,7 +1401,6 @@ async function submitScore() {
     statusEl.textContent = '✗ Save failed. Try again.';
     btn.disabled = false;
   }
-  setTimeout(() => status.textContent = '', 4000);
 }
 
 
