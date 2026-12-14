@@ -8,7 +8,7 @@ Browser -> GitHub Pages (static `index.html`) -> Google Apps Script web app -> G
 
 - **Frontend**: one self-contained `index.html` (HTML + CSS + vanilla JS, Chart.js 4.4 via CDN, Google Fonts). No build step. Hosted on GitHub Pages (deploy from `main`, root).
 - **Backend**: `appsscript.js`, pasted into Extensions -> Apps Script in the Google Sheet. Deployed as a Web app, Execute as: Me, Access: Anyone. Used as a database because the owner already had years of history in the Sheet.
-- **Sheet columns** (header row exact): `Date | Ana | Cezi | Bogdan | Mihai | Winner`. One row per game. Old rows have empty Date and empty Winner, and that must keep working.
+- **Sheet columns** (header row exact): `Date | Ana | Cezi | Bogdan | Mihai | Winner | Atu | JocDublu | JokerClose`. One row per game. Old rows have empty Date and empty Winner, and that must keep working. `Atu` = name(s) of who announced Atu (comma-separated), `JocDublu` / `JokerClose` = `1` or empty; only filled for games saved after Dec 2026. `addScore`/`updateScore` write cells by header name, so column order doesn't matter and missing extra columns are simply skipped.
 - Apps Script endpoints: GET `?action=getScores`; POST (body sent as `text/plain` to avoid CORS preflight) with actions `addScore`, `updateScore`, `deleteScore`. `getScores` adds `_rowIndex` (the real sheet row) to each record so edits and deletes target the right row.
 - No login by design: the owner chose a simple shared link among 4 friends. The Apps Script URL is visible in the public repo; accepted as low risk. If it ever needs hardening, add a shared secret checked in `doGet`/`doPost`.
 
@@ -33,16 +33,22 @@ Browser -> GitHub Pages (static `index.html`) -> Google Apps Script web app -> G
 - **Score entry controls** (per player, in both modals). The Samsung Android keyboard shows no minus sign even with `inputmode`, so negatives use presets instead of typing:
   - Negative preset: **-100** only (originally -50/-100/-200, then trimmed).
   - **Atu +50**: bonus move worth +50.
-  - **2x**: multiplier, can apply to one player or all; applies to negatives too.
-  - **Winner**: the round winner gets +100; exactly one winner per game, mutually exclusive across players.
-  - Order of operations: `(entered score + Atu 50 + Winner 100) x 2 (if 2x)`. Example: 150 + Atu = 200, x2 = 400.
+  - **Winner**: the player who closes gets +100 and is treated as the game winner (house rule, owner chose to keep it, even though the official rules say the winner is the highest score); exactly one winner per game, mutually exclusive across players.
+  - **🎲 Joc dublu ×2** (one switch per game, top of the modal): Atu is a Joker or a 1, so everyone's score doubles, negatives too.
+  - **🃏 Joker/1 ×2** (per player): closed with a Joker or a 1, so the closer's score doubles. Only the winner can have it; turning it on makes that player the winner. With Joc dublu the closer gets ×4.
+  - Order of operations: `(entered score + Atu 50 + Winner 100) × (Joc dublu ? 2 : 1) × (Joker/1 close ? 2 : 1)`. Example: 150 + Winner = 250, Joc dublu + Joker close = ×4 = 1000.
+  - The old per-player "2x" pill was replaced by these two toggles (Dec 2026).
+  - Rules reference: official "Remi etalat" rules PDF in the repo (`Remi etalat_ reguli de joc`, Romanian, from cumsejoaca.ro).
   - Live "= result" preview under each player. Positive modifiers are green/square, negative is red/rounded, Winner is gold.
+- **Fun Stats** also has Atu king, Joker closer, Joc dublu master (only counted from games that have the extra columns) and Nemesis (the opponent who most often finished ahead of each player).
+- **Head-to-Head card**: pick two players and see games each finished ahead, ties, the all-time points difference and the biggest single-game gap. Defaults to the top two in the rankings.
+- **History badges**: 🎲 Joc dublu and 🃏 Joker/1 close are shown next to the date.
 - **Winner stored separately**: the `Winner` column holds the winner's name because the +100 is baked into the saved score and can't be reverse-engineered. History table shows a crown and gold tint on the winner's cell.
 - Page title and header: "Remi Famiglia".
 
-## KNOWN BUG to fix first
+## Editing saved games (how bonuses are not double-counted)
 
-Editing a game that has a winner double-counts the bonus. Saved scores are FINAL values (Atu/2x/Winner already applied). On opening the Edit modal, `syncModalControls` resets Atu/2x but re-activates the Winner pill, and `computeFinal` adds +100 again on save, so the winner gains 100 each time the game is re-saved. Likely fix: in the edit modal treat the displayed numbers as final values (don't re-apply any modifier unless the user toggles it this session), and store the winner name separately without re-adding the bonus. Test: open an old game, press Save without changes; scores must be unchanged. Also verify that toggling Winner on a previously winnerless game in the edit modal adds +100 exactly once.
+Saved scores are FINAL values (Atu/Winner/multipliers already applied). `syncModalControls` restores the toggles from the saved Winner/Atu/JocDublu/JokerClose and fills each box with `saved / multiplier - bonuses`, so `computeFinal` on an unchanged save gives back exactly the saved score. Old games have no Atu/Joc dublu/Joker info, so only the Winner +100 is taken out. Tests: open any game and Save without changes, scores unchanged; Winner on for a winnerless game adds +100 once; Joc dublu off halves the scores.
 
 ## Working style the owner prefers
 

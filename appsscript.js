@@ -70,16 +70,29 @@ function getScores() {
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// The values to save, keyed by column header. Columns are found by their
+// header name, so the order of columns in the sheet does not matter.
+// Atu / JocDublu / JokerClose are only saved if those headers exist.
+function valuesByHeader(data) {
+  const vals = {
+    Date:       data.date,
+    Winner:     data.winner     || '',
+    Atu:        data.atu        || '',
+    JocDublu:   data.jocDublu   ? 1 : '',
+    JokerClose: data.jokerClose ? 1 : ''
+  };
+  PLAYERS.forEach(p => { vals[p] = data.scores[p] || 0; });
+  return vals;
+}
+
+function sheetHeaders(sheet) {
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(h => String(h).trim());
+}
+
 function addScore(data) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  const row = [
-    data.date,
-    data.scores['Ana']    || 0,
-    data.scores['Cezi']   || 0,
-    data.scores['Bogdan'] || 0,
-    data.scores['Mihai']  || 0,
-    data.winner           || ''
-  ];
+  const vals = valuesByHeader(data);
+  const row = sheetHeaders(sheet).map(h => (h in vals ? vals[h] : ''));
   sheet.appendRow(row);
   return jsonOut({ success: true });
 }
@@ -88,12 +101,10 @@ function updateScore(data) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   const rowIndex = data.rowIndex;
   if (!rowMatches(sheet, rowIndex, data.expected)) return jsonOut({ success: false, error: 'changed' });
-  sheet.getRange(rowIndex, 1).setValue(data.date);
-  sheet.getRange(rowIndex, 2).setValue(data.scores['Ana']    || 0);
-  sheet.getRange(rowIndex, 3).setValue(data.scores['Cezi']   || 0);
-  sheet.getRange(rowIndex, 4).setValue(data.scores['Bogdan'] || 0);
-  sheet.getRange(rowIndex, 5).setValue(data.scores['Mihai']  || 0);
-  sheet.getRange(rowIndex, 6).setValue(data.winner           || '');
+  const vals = valuesByHeader(data);
+  sheetHeaders(sheet).forEach((h, j) => {
+    if (h in vals) sheet.getRange(rowIndex, j + 1).setValue(vals[h]);
+  });
   return jsonOut({ success: true });
 }
 

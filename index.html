@@ -414,9 +414,11 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
+    overflow-y: auto;
   }
 
   .modal-overlay.open { display: flex; }
+  .modal-overlay .modal { margin: auto; }
 
   .modal {
     background: var(--surface);
@@ -605,6 +607,61 @@
     color: #f0c040;
   }
 
+  /* JOKER/1 CLOSE PILL (only for the winner) */
+  .pill-joker {
+    background: var(--surface2);
+    border: 1px solid #c084fc55;
+    border-radius: 8px;
+    color: #c084fc99;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .pill-joker:hover  { border-color: #c084fc; color: #c084fc; }
+  .pill-joker.active { background: #c084fc22; border-color: #c084fc; color: #c084fc; }
+
+  /* JOC DUBLU (whole game x2) */
+  .pill-dublu {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--surface2);
+    border: 1px dashed #6fcf9766;
+    border-radius: 10px;
+    color: #6fcf97aa;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-dublu:hover  { border-color: #6fcf97; color: #6fcf97; }
+  .pill-dublu.active { background: #6fcf9722; border-style: solid; border-color: #6fcf97; color: #6fcf97; }
+  .pill-dublu-hint { display: block; font-size: 0.7rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+  /* GAME BADGES IN HISTORY TABLE */
+  .game-badges { font-size: 0.75rem; margin-left: 4px; white-space: nowrap; }
+
+  /* HEAD-TO-HEAD */
+  .h2h-picker { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .h2h-picker .pill { padding: 5px 10px; letter-spacing: 0.5px; }
+  .h2h-picker-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); width: 20px; }
+  .h2h-score { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 18px 0 8px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+  .h2h-score .big { font-size: 2.2rem; line-height: 1; }
+  .h2h-score .name { font-size: 1rem; margin: 0 6px; }
+  .h2h-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--surface2); margin-bottom: 6px; }
+  .h2h-bar div { height: 100%; }
+  .h2h-ties { font-size: 0.75rem; color: var(--muted); text-align: center; margin-bottom: 16px; }
+  .stat-tile.wide { grid-column: 1 / -1; }
+  .nemesis-line { font-size: 0.85rem; margin-top: 4px; }
+
   /* WINNER ROW HIGHLIGHT IN TABLE */
   tbody tr.winner-row td.winner-cell {
     background: #f0c04012;
@@ -668,6 +725,11 @@
   <div class="card fade-in">
     <div class="card-title">Fun Stats 🎲</div>
     <div class="stats-grid" id="stats"><div class="loading dot-anim">Loading</div></div>
+  </div>
+
+  <div class="card fade-in">
+    <div class="card-title">Head-to-Head ⚔️</div>
+    <div id="h2h"><div class="loading dot-anim">Loading</div></div>
   </div>
 
   <div class="card fade-in">
@@ -738,11 +800,13 @@
     <div class="modal-title">Add Game Result</div>
     <div class="modal-subtitle">Today's date will be saved automatically</div>
 
+    <button type="button" class="pill-dublu" id="new-dublu" onclick="toggleDublu('new')">🎲 Joc dublu ×2 <span class="pill-dublu-hint">Atu is a Joker or a 1: everyone's score doubles</span></button>
+
     <div class="modal-scores">
-      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Ana" placeholder="0" oninput="onScoreInput('new-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Ana-atu" onclick="toggleMod('new-Ana', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="new-Ana-2x" onclick="toggleMod('new-Ana', '2x')">2×</button><button type="button" class="pill-winner" id="new-Ana-winner" onclick="toggleWinner('new', 'Ana')">👑 Winner</button></div><div class="score-result" id="new-Ana-result"></div></div></div>
-      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Cezi" placeholder="0" oninput="onScoreInput('new-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Cezi-atu" onclick="toggleMod('new-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="new-Cezi-2x" onclick="toggleMod('new-Cezi', '2x')">2×</button><button type="button" class="pill-winner" id="new-Cezi-winner" onclick="toggleWinner('new', 'Cezi')">👑 Winner</button></div><div class="score-result" id="new-Cezi-result"></div></div></div>
-      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Bogdan" placeholder="0" oninput="onScoreInput('new-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Bogdan-atu" onclick="toggleMod('new-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="new-Bogdan-2x" onclick="toggleMod('new-Bogdan', '2x')">2×</button><button type="button" class="pill-winner" id="new-Bogdan-winner" onclick="toggleWinner('new', 'Bogdan')">👑 Winner</button></div><div class="score-result" id="new-Bogdan-result"></div></div></div>
-      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Mihai" placeholder="0" oninput="onScoreInput('new-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Mihai-atu" onclick="toggleMod('new-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="new-Mihai-2x" onclick="toggleMod('new-Mihai', '2x')">2×</button><button type="button" class="pill-winner" id="new-Mihai-winner" onclick="toggleWinner('new', 'Mihai')">👑 Winner</button></div><div class="score-result" id="new-Mihai-result"></div></div></div>
+      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Ana" placeholder="0" oninput="onScoreInput('new-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Ana-atu" onclick="toggleMod('new-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Ana-winner" onclick="toggleWinner('new', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="new-Ana-joker" onclick="toggleJoker('new', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Ana-result"></div></div></div>
+      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Cezi" placeholder="0" oninput="onScoreInput('new-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Cezi-atu" onclick="toggleMod('new-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Cezi-winner" onclick="toggleWinner('new', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="new-Cezi-joker" onclick="toggleJoker('new', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Cezi-result"></div></div></div>
+      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Bogdan" placeholder="0" oninput="onScoreInput('new-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Bogdan-atu" onclick="toggleMod('new-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Bogdan-winner" onclick="toggleWinner('new', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="new-Bogdan-joker" onclick="toggleJoker('new', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Bogdan-result"></div></div></div>
+      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Mihai" placeholder="0" oninput="onScoreInput('new-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Mihai-atu" onclick="toggleMod('new-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Mihai-winner" onclick="toggleWinner('new', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="new-Mihai-joker" onclick="toggleJoker('new', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Mihai-result"></div></div></div>
     </div>
 
     <div class="modal-actions">
@@ -764,11 +828,13 @@
       <input type="date" id="modal-date">
     </div>
 
+    <button type="button" class="pill-dublu" id="modal-dublu" onclick="toggleDublu('modal')">🎲 Joc dublu ×2 <span class="pill-dublu-hint">Atu is a Joker or a 1: everyone's score doubles</span></button>
+
     <div class="modal-scores">
-      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Ana" placeholder="0" oninput="onScoreInput('modal-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Ana-atu" onclick="toggleMod('modal-Ana', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="modal-Ana-2x" onclick="toggleMod('modal-Ana', '2x')">2×</button><button type="button" class="pill-winner" id="modal-Ana-winner" onclick="toggleWinner('modal', 'Ana')">👑 Winner</button></div><div class="score-result" id="modal-Ana-result"></div></div></div>
-      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Cezi" placeholder="0" oninput="onScoreInput('modal-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Cezi-atu" onclick="toggleMod('modal-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="modal-Cezi-2x" onclick="toggleMod('modal-Cezi', '2x')">2×</button><button type="button" class="pill-winner" id="modal-Cezi-winner" onclick="toggleWinner('modal', 'Cezi')">👑 Winner</button></div><div class="score-result" id="modal-Cezi-result"></div></div></div>
-      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Bogdan" placeholder="0" oninput="onScoreInput('modal-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Bogdan-atu" onclick="toggleMod('modal-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="modal-Bogdan-2x" onclick="toggleMod('modal-Bogdan', '2x')">2×</button><button type="button" class="pill-winner" id="modal-Bogdan-winner" onclick="toggleWinner('modal', 'Bogdan')">👑 Winner</button></div><div class="score-result" id="modal-Bogdan-result"></div></div></div>
-      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Mihai" placeholder="0" oninput="onScoreInput('modal-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Mihai-atu" onclick="toggleMod('modal-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-pos" id="modal-Mihai-2x" onclick="toggleMod('modal-Mihai', '2x')">2×</button><button type="button" class="pill-winner" id="modal-Mihai-winner" onclick="toggleWinner('modal', 'Mihai')">👑 Winner</button></div><div class="score-result" id="modal-Mihai-result"></div></div></div>
+      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Ana" placeholder="0" oninput="onScoreInput('modal-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Ana-atu" onclick="toggleMod('modal-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Ana-winner" onclick="toggleWinner('modal', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Ana-joker" onclick="toggleJoker('modal', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Ana-result"></div></div></div>
+      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Cezi" placeholder="0" oninput="onScoreInput('modal-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Cezi-atu" onclick="toggleMod('modal-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Cezi-winner" onclick="toggleWinner('modal', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Cezi-joker" onclick="toggleJoker('modal', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Cezi-result"></div></div></div>
+      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Bogdan" placeholder="0" oninput="onScoreInput('modal-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Bogdan-atu" onclick="toggleMod('modal-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Bogdan-winner" onclick="toggleWinner('modal', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Bogdan-joker" onclick="toggleJoker('modal', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Bogdan-result"></div></div></div>
+      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Mihai" placeholder="0" oninput="onScoreInput('modal-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Mihai-atu" onclick="toggleMod('modal-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Mihai-winner" onclick="toggleWinner('modal', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Mihai-joker" onclick="toggleJoker('modal', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Mihai-result"></div></div></div>
     </div>
 
     <div class="modal-actions">
@@ -851,6 +917,7 @@ async function loadData() {
     renderRankings();
     renderVibes();
     renderStats();
+    renderH2H();
     renderChart();
     renderHistory();
   } catch(e) {
@@ -884,8 +951,22 @@ async function postAction(payload) {
 function snapshotRow(row) {
   const snap = { Date: row['Date'] === undefined ? '' : row['Date'], Winner: row['Winner'] === undefined ? '' : row['Winner'] };
   PLAYERS.forEach(p => { snap[p] = row[p] === undefined ? '' : row[p]; });
+  ['Atu', 'JocDublu', 'JokerClose'].forEach(k => { if (k in row) snap[k] = row[k] === null ? '' : row[k]; });
   return snap;
 }
+
+// Extra game info (only filled for games saved after the Atu / JocDublu /
+// JokerClose columns were added to the sheet; older games leave them empty).
+function isFlagOn(v) {
+  const s = String(v === null || v === undefined ? '' : v).trim().toLowerCase();
+  return s !== '' && s !== '0' && s !== 'false';
+}
+function rowAtuPlayers(row) {
+  return String(row['Atu'] || '').split(',').map(s => s.trim()).filter(p => PLAYERS.includes(p));
+}
+function rowWinner(row) { return String(row['Winner'] || '').trim(); }
+function rowIsDublu(row) { return isFlagOn(row['JocDublu']); }
+function rowIsJokerClose(row) { return isFlagOn(row['JokerClose']) && PLAYERS.includes(rowWinner(row)); }
 
 // Today's date in the phone's own time zone (not UTC), as YYYY-MM-DD.
 function localToday() {
@@ -1023,7 +1104,61 @@ function computeStats(data) {
       if (!form || avg > form.value) form = { player: p, value: avg, games: last.length };
     });
   }
-  return { best, worst, margin, mostWins, streak, form, gameLabel };
+  // Extra game info only exists for games saved after it was added
+  const topOf = counts => {
+    const p = PLAYERS.slice().sort((a, b) => counts[b] - counts[a])[0];
+    return counts[p] ? { player: p, value: counts[p] } : null;
+  };
+  const atuCounts = {}, jokerCounts = {}, dubluPts = {};
+  PLAYERS.forEach(p => { atuCounts[p] = 0; jokerCounts[p] = 0; dubluPts[p] = 0; });
+  let dubluGames = 0;
+  data.forEach(row => {
+    rowAtuPlayers(row).forEach(p => atuCounts[p]++);
+    if (rowIsJokerClose(row)) jokerCounts[rowWinner(row)]++;
+    if (rowIsDublu(row)) {
+      dubluGames++;
+      PLAYERS.forEach(p => { dubluPts[p] += num(row[p]) || 0; });
+    }
+  });
+  const atuKing = topOf(atuCounts);
+  const jokerCloser = topOf(jokerCounts);
+  let dublu = null;
+  if (dubluGames) {
+    const p = PLAYERS.slice().sort((a, b) => dubluPts[b] - dubluPts[a])[0];
+    dublu = { player: p, value: dubluPts[p], games: dubluGames };
+  }
+
+  // Nemesis: the opponent who most often finished ahead of each player
+  const nemesis = PLAYERS.map(p => {
+    let best = null;
+    PLAYERS.filter(q => q !== p).forEach(q => {
+      const h = headToHead(data, p, q);
+      if (!h.games) return;
+      if (!best || h.bAhead > best.ahead || (h.bAhead === best.ahead && h.aAhead < best.behind)) {
+        best = { player: p, rival: q, ahead: h.bAhead, behind: h.aAhead, games: h.games };
+      }
+    });
+    return best;
+  }).filter(n => n && n.ahead > 0);
+
+  return { best, worst, margin, mostWins, streak, form, gameLabel, atuKing, jokerCloser, dublu, nemesis };
+}
+
+// How two players did against each other, game by game
+function headToHead(data, a, b) {
+  const res = { games: 0, aAhead: 0, bAhead: 0, ties: 0, aTotal: 0, bTotal: 0, biggest: null };
+  data.forEach((row, i) => {
+    const va = parseFloat(row[a]), vb = parseFloat(row[b]);
+    if (isNaN(va) || isNaN(vb)) return;
+    res.games++;
+    res.aTotal += va; res.bTotal += vb;
+    if (va > vb) res.aAhead++; else if (vb > va) res.bAhead++; else res.ties++;
+    const gap = Math.abs(va - vb);
+    if (gap > 0 && (!res.biggest || gap > res.biggest.gap)) {
+      res.biggest = { gap, player: va > vb ? a : b, loser: va > vb ? b : a, game: i };
+    }
+  });
+  return res;
 }
 
 function renderStats() {
@@ -1043,7 +1178,64 @@ function renderStats() {
     tile('Most wins', s.mostWins && s.mostWins.player, s.mostWins ? `👑 ${s.mostWins.value}` : '', 'games with a recorded winner'),
     tile('Longest winning streak', s.streak && s.streak.player, s.streak ? `${s.streak.value} in a row` : '', s.streak ? `Game #${s.streak.from + 1} to #${s.streak.to + 1}` : 'games with a recorded winner'),
     s.form     ? tile(`Best form · last ${s.form.games}`, s.form.player, fmt(s.form.value), 'average points per game') : '',
+    tile('Atu king', s.atuKing && s.atuKing.player, s.atuKing ? `✨ ${s.atuKing.value}` : '', s.atuKing ? 'times announced Atu' : 'counted from new games on'),
+    tile('Joker closer', s.jokerCloser && s.jokerCloser.player, s.jokerCloser ? `🃏 ${s.jokerCloser.value}` : '', s.jokerCloser ? 'times closed with a Joker or a 1' : 'counted from new games on'),
+    tile('Joc dublu master', s.dublu && s.dublu.player, s.dublu ? fmt(s.dublu.value) : '', s.dublu ? `points across ${s.dublu.games} Joc dublu game${s.dublu.games === 1 ? '' : 's'}` : 'counted from new games on'),
+    s.nemesis.length ? `<div class="stat-tile wide">
+      <div class="stat-label">Nemesis 😈 · who beats you most often</div>
+      ${s.nemesis.map(n => `<div class="nemesis-line"><span style="color:${COLORS[n.player]}">${n.player}</span>
+        <span style="color:var(--muted)">→</span> <span style="color:${COLORS[n.rival]}">${n.rival}</span>
+        <span class="stat-detail" style="display:inline">finished ahead in ${n.ahead} of ${n.games} games</span></div>`).join('')}
+    </div>` : '',
   ].join('');
+}
+
+// ─── HEAD-TO-HEAD ─────────────────────────────────────────────────────────────
+
+let h2hA = null, h2hB = null;
+
+function setH2H(side, player) {
+  if (side === 'A') { if (player === h2hB) h2hB = h2hA; h2hA = player; }
+  else              { if (player === h2hA) h2hA = h2hB; h2hB = player; }
+  renderH2H();
+}
+
+function renderH2H() {
+  const el = document.getElementById('h2h');
+  if (!allData.length) { el.innerHTML = '<div class="stat-detail">No games yet.</div>'; return; }
+  if (!h2hA || !h2hB) {
+    const ranked = PLAYERS.slice().sort((a, b) => getTotal(b) - getTotal(a));
+    h2hA = ranked[0]; h2hB = ranked[1];
+  }
+  const a = h2hA, b = h2hB;
+  const h = headToHead(allData, a, b);
+  const picker = (side, current) => `<div class="h2h-picker"><span class="h2h-picker-label">${side === 'A' ? '' : 'vs'}</span>${
+    PLAYERS.map(p => `<button class="pill" onclick="setH2H('${side}', '${p}')" style="${p === current
+      ? `background:${COLORS[p]};border-color:${COLORS[p]};color:#0e0e10`
+      : `color:${COLORS[p]}`}">${p}</button>`).join('')}</div>`;
+  const decided = h.aAhead + h.bAhead;
+  const pctA = decided ? (h.aAhead / decided) * 100 : 50;
+  const diff = h.aTotal - h.bTotal;
+  const leader = diff >= 0 ? a : b;
+  const fmt = v => Math.round(v).toLocaleString();
+  const tile = (label, player, value, detail) => `<div class="stat-tile ${player ? player.toLowerCase() : ''}">
+      <div class="stat-label">${label}</div>
+      <div class="stat-value" style="color:${player ? COLORS[player] : 'var(--muted)'}">${value}</div>
+      <div class="stat-detail">${detail}</div>
+    </div>`;
+  const gameLabel = i => { const d = formatDateTable(allData[i]['Date']); return `Game #${i + 1}${d === '—' ? '' : ' · ' + d}`; };
+
+  el.innerHTML = picker('A', a) + picker('B', b) + (h.games ? `
+    <div class="h2h-score">
+      <div><span class="big" style="color:${COLORS[a]}">${h.aAhead}</span><span class="name" style="color:${COLORS[a]}">${a}</span></div>
+      <div><span class="name" style="color:${COLORS[b]}">${b}</span><span class="big" style="color:${COLORS[b]}">${h.bAhead}</span></div>
+    </div>
+    <div class="h2h-bar"><div style="width:${pctA}%;background:${COLORS[a]}"></div><div style="width:${100 - pctA}%;background:${COLORS[b]}"></div></div>
+    <div class="h2h-ties">games finished ahead of the other · ${h.ties} tied · ${h.games} played</div>
+    <div class="stats-grid">
+      ${tile('Points difference', diff ? leader : null, diff ? `${leader} +${fmt(Math.abs(diff))}` : 'Level', 'all time, between these two')}
+      ${h.biggest ? tile('Biggest beating', h.biggest.player, `${h.biggest.player} +${fmt(h.biggest.gap)}`, `over ${h.biggest.loser} · ${gameLabel(h.biggest.game)}`) : ''}
+    </div>` : '<div class="stat-detail" style="margin-top:12px">No games with scores for both.</div>');
 }
 
 function renderVibes() {
@@ -1248,9 +1440,11 @@ function renderHistory() {
     const date    = formatDateTable(row['Date']);
     const rowIndex = row['_rowIndex'];
     const winner  = String(row['Winner'] || '').trim();
+    const badges  = (rowIsDublu(row) ? '<span title="Joc dublu">🎲</span>' : '')
+                  + (rowIsJokerClose(row) ? '<span title="Closed with a Joker or a 1">🃏</span>' : '');
     return `<tr class="${winner ? 'winner-row' : ''}">
       <td style="color:var(--muted)">${gameNum}</td>
-      <td>${date}</td>
+      <td>${date}${badges ? `<span class="game-badges">${badges}</span>` : ''}</td>
       ${PLAYERS.map(p => {
         const v = parseFloat(row[p]);
         const display = isNaN(v) ? '—' : (v > 0 ? '+' + v : v);
@@ -1271,11 +1465,12 @@ function openModal(rowIndex, gameNum) {
   const row = allData.find(r => r['_rowIndex'] === rowIndex);
   if (!row) return;
 
-  // Saved scores are FINAL values (Atu / 2x / Winner bonus already included).
-  // Remember who the saved winner was so the +100 is never added twice.
-  editingRow = { rowIndex, gameNum, origWinner: String(row['Winner'] || '').trim(), expected: snapshotRow(row) };
+  // Saved scores are FINAL values (Atu / Winner / multipliers already included).
+  // syncModalControls works the bonuses back out, so the boxes show the points
+  // before bonuses and saving without changes gives exactly the same scores.
+  editingRow = { rowIndex, gameNum, expected: snapshotRow(row) };
 
-  document.getElementById('modal-subtitle').textContent = `Game #${gameNum} · editing scores`;
+  document.getElementById('modal-subtitle').textContent = `Game #${gameNum} · points shown before bonuses`;
   document.getElementById('modal-date').value = toInputDate(row['Date']);
   syncModalControls(row);
 
@@ -1312,7 +1507,7 @@ async function saveEdit() {
   statusEl.textContent = 'Saving…';
 
   try {
-    await postAction({ action: 'updateScore', rowIndex: editingRow.rowIndex, expected: editingRow.expected, date: dateVal, scores, winner });
+    await postAction({ action: 'updateScore', rowIndex: editingRow.rowIndex, expected: editingRow.expected, date: dateVal, scores, winner, ...gameExtras('modal') });
     statusEl.className = 'modal-status ok';
     statusEl.textContent = '✓ Saved!';
     setTimeout(closeModal, 800);
@@ -1391,7 +1586,7 @@ async function submitScore() {
   statusEl.textContent = 'Saving…';
 
   try {
-    await postAction({ action: 'addScore', date: today, scores, winner });
+    await postAction({ action: 'addScore', date: today, scores, winner, ...gameExtras('new') });
     statusEl.className = 'modal-status ok';
     statusEl.textContent = '✓ Saved!';
     await loadData();
@@ -1408,34 +1603,70 @@ async function submitScore() {
 
 
 
-// ─── WINNER HELPERS ───────────────────────────────────────────────────────────
+// ─── WINNER / JOKER / JOC DUBLU HELPERS ───────────────────────────────────────
 
+function isActive(id) {
+  const el = document.getElementById(id);
+  return !!(el && el.classList.contains('active'));
+}
+
+// Exactly one winner per game. The Joker/1 pill only makes sense for the
+// winner (the player who closed), so it is cleared for everyone else.
 function toggleWinner(prefix, player) {
-  const btnId  = prefix + '-' + player + '-winner';
-  const btn    = document.getElementById(btnId);
-  const isActive = btn.classList.contains('active');
-
-  // Deactivate all winner buttons in this modal
+  const wasActive = isActive(prefix + '-' + player + '-winner');
   PLAYERS.forEach(p => {
     const b = document.getElementById(prefix + '-' + p + '-winner');
-    if (b) b.classList.remove('active');
+    if (b) b.classList.toggle('active', !wasActive && p === player);
   });
+  syncJokerPills(prefix);
+  refreshAllResults(prefix);
+}
 
-  // If it wasn't active, activate this one and add +100
-  if (!isActive) {
-    btn.classList.add('active');
-  }
-  // Refresh every player's "= result" preview (winner change affects two players)
+// Closing with a Joker or a 1 doubles the closer's score, so turning it on
+// also makes that player the winner.
+function toggleJoker(prefix, player) {
+  const turnOn = !isActive(prefix + '-' + player + '-joker');
+  if (turnOn && getWinner(prefix) !== player) toggleWinner(prefix, player);
+  PLAYERS.forEach(p => {
+    const b = document.getElementById(prefix + '-' + p + '-joker');
+    if (b) b.classList.toggle('active', turnOn && p === player);
+  });
+  refreshAllResults(prefix);
+}
+
+function syncJokerPills(prefix) {
+  const winner = getWinner(prefix);
+  PLAYERS.forEach(p => {
+    const b = document.getElementById(prefix + '-' + p + '-joker');
+    if (b && p !== winner) b.classList.remove('active');
+  });
+}
+
+function toggleDublu(prefix) {
+  document.getElementById(prefix + '-dublu').classList.toggle('active');
+  refreshAllResults(prefix);
+}
+
+function refreshAllResults(prefix) {
   PLAYERS.forEach(p => updateResult(prefix + '-' + p));
 }
 
 function getWinner(prefix) {
   for (const p of PLAYERS) {
-    const btn = document.getElementById(prefix + '-' + p + '-winner');
-    if (btn && btn.classList.contains('active')) return p;
+    if (isActive(prefix + '-' + p + '-winner')) return p;
   }
   return '';
 }
+
+// Extra info saved with the game (for stats and for editing later)
+function gameExtras(prefix) {
+  return {
+    atu: PLAYERS.filter(p => isActive(prefix + '-' + p + '-atu')).join(','),
+    jocDublu: isActive(prefix + '-dublu'),
+    jokerClose: PLAYERS.some(p => isActive(prefix + '-' + p + '-joker')),
+  };
+}
+
 
 function setChartView(view, btn) {
   chartView = view;
@@ -1502,43 +1733,38 @@ function renderWinsChart() {
   });
 }
 
-function computeFinal(pid) {
-  const raw    = parseFloat(document.getElementById(pid).value) || 0;
-  const atu    = document.getElementById(pid + '-atu') && document.getElementById(pid + '-atu').classList.contains('active');
-  const twoX   = document.getElementById(pid + '-2x') && document.getElementById(pid + '-2x').classList.contains('active');
-  const winner = document.getElementById(pid + '-winner') && document.getElementById(pid + '-winner').classList.contains('active');
-  let val = raw;
-  if (atu)    val += 50;
-  val += winnerBonus(pid, winner);
-  if (twoX)   val *= 2;
-  return val;
+// ─── SCORING CONTROLS ─────────────────────────────────────────────────────────
+// pid is e.g. 'new-Ana' (Add modal) or 'modal-Ana' (Edit modal).
+// Final score = (entered + Atu 50 + Winner 100) × 2 if Joc dublu × 2 if closed with Joker/1
+// so a Joc dublu closed with a Joker gives the closer ×4.
+
+function splitPid(pid) {
+  const i = pid.indexOf('-');
+  return { prefix: pid.slice(0, i), player: pid.slice(i + 1) };
 }
 
-// How much the Winner pill adds to this player's score.
-// Add modal: +100 if Winner is on.
-// Edit modal: the shown score is already final, so the bonus only changes
-// when the winner is changed in this edit: +100 for a new winner,
-// -100 for the saved winner if their Winner pill is turned off.
-function winnerBonus(pid, winnerActive) {
-  if (pid.indexOf('modal-') !== 0 || !editingRow) return winnerActive ? 100 : 0;
-  const player = pid.slice('modal-'.length);
-  const wasWinner = player === editingRow.origWinner;
-  if (winnerActive && !wasWinner) return 100;
-  if (!winnerActive && wasWinner) return -100;
-  return 0;
+function bonusFor(pid) {
+  return (isActive(pid + '-atu') ? 50 : 0) + (isActive(pid + '-winner') ? 100 : 0);
+}
+
+function multiplierFor(pid) {
+  const { prefix } = splitPid(pid);
+  return (isActive(prefix + '-dublu') ? 2 : 1) * (isActive(pid + '-joker') ? 2 : 1);
+}
+
+function computeFinal(pid) {
+  const raw = parseFloat(document.getElementById(pid).value) || 0;
+  return (raw + bonusFor(pid)) * multiplierFor(pid);
 }
 
 function updateResult(pid) {
-  const el     = document.getElementById(pid + '-result');
+  const el = document.getElementById(pid + '-result');
   if (!el) return;
-  const raw    = document.getElementById(pid) ? document.getElementById(pid).value.trim() : '';
-  const atu    = document.getElementById(pid + '-atu') && document.getElementById(pid + '-atu').classList.contains('active');
-  const twoX   = document.getElementById(pid + '-2x') && document.getElementById(pid + '-2x').classList.contains('active');
-  const winner = document.getElementById(pid + '-winner') && document.getElementById(pid + '-winner').classList.contains('active');
-  if (!raw && !atu && !twoX && !winner && winnerBonus(pid, winner) === 0) { el.textContent = ''; el.className = 'score-result'; return; }
+  const raw = document.getElementById(pid) ? document.getElementById(pid).value.trim() : '';
+  if (!raw && bonusFor(pid) === 0) { el.textContent = ''; el.className = 'score-result'; return; }
   const final = computeFinal(pid);
-  const sign  = final > 0 ? '+' : '';
-  el.textContent = '= ' + sign + final;
+  const mult  = multiplierFor(pid);
+  el.textContent = '= ' + (final > 0 ? '+' : '') + final + (mult > 1 ? ` (×${mult})` : '');
   el.className   = 'score-result ' + (final > 0 ? 'positive' : final < 0 ? 'negative' : '');
 }
 
@@ -1563,44 +1789,52 @@ function onScoreInput(pid) {
   updateResult(pid);
 }
 
+function syncPresetPills(pid) {
+  const input = document.getElementById(pid);
+  const ctrl  = input && input.closest('.scoring-controls');
+  if (!ctrl) return;
+  const v = input.value.trim() === '' ? NaN : parseFloat(input.value);
+  ctrl.querySelectorAll('.pill-neg').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.value) === v));
+}
+
 function resetControls(prefix) {
-  PLAYERS.forEach(function(p) {
-    var pid = prefix + p;
-    var input = document.getElementById(pid);
+  const dublu = document.getElementById(prefix.replace(/-$/, '') + '-dublu');
+  if (dublu) dublu.classList.remove('active');
+  PLAYERS.forEach(p => {
+    const pid = prefix + p;
+    const input = document.getElementById(pid);
     if (input) input.value = '';
-    ['atu','2x','winner'].forEach(function(mod) {
-      var btn = document.getElementById(pid + '-' + mod);
+    ['atu', 'winner', 'joker'].forEach(mod => {
+      const btn = document.getElementById(pid + '-' + mod);
       if (btn) btn.classList.remove('active');
     });
-    var ctrl = input && input.closest('.scoring-controls');
-    if (ctrl) ctrl.querySelectorAll('.pill-neg').forEach(function(b) { b.classList.remove('active'); });
+    syncPresetPills(pid);
     updateResult(pid);
   });
 }
 
+// Fills the Edit modal from a saved game. Saved scores are final, so the
+// toggles are restored from the saved info and the box shows the score with
+// the bonuses and multipliers taken back out. Saving without changes then
+// recomputes exactly the saved value. Older games have no Atu / Joc dublu /
+// Joker info, so for them only the Winner +100 is taken out.
 function syncModalControls(row) {
-  const winner = String(row['Winner'] || '').trim();
-  PLAYERS.forEach(function(p) {
-    var pid   = 'modal-' + p;
-    var val   = row[p] !== undefined ? row[p] : '';
-    var input = document.getElementById(pid);
-    if (input) input.value = val;
-    ['atu','2x'].forEach(function(mod) {
-      var btn = document.getElementById(pid + '-' + mod);
-      if (btn) btn.classList.remove('active');
-    });
-    // Restore winner button
-    var winBtn = document.getElementById(pid + '-winner');
-    if (winBtn) winBtn.classList.toggle('active', p === winner);
-    var ctrl = input && input.closest('.scoring-controls');
-    if (ctrl) {
-      ctrl.querySelectorAll('.pill-neg').forEach(function(b) {
-        b.classList.toggle('active', parseFloat(b.dataset.value) === parseFloat(val));
-      });
-    }
+  const winner = rowWinner(row);
+  const atu    = rowAtuPlayers(row);
+  document.getElementById('modal-dublu').classList.toggle('active', rowIsDublu(row));
+  PLAYERS.forEach(p => {
+    const pid = 'modal-' + p;
+    document.getElementById(pid + '-winner').classList.toggle('active', p === winner);
+    document.getElementById(pid + '-atu').classList.toggle('active', atu.includes(p));
+    document.getElementById(pid + '-joker').classList.toggle('active', p === winner && rowIsJokerClose(row));
+    const saved = parseFloat(row[p]);
+    const input = document.getElementById(pid);
+    input.value = isNaN(saved) ? '' : String(saved / multiplierFor(pid) - bonusFor(pid));
+    syncPresetPills(pid);
     updateResult(pid);
   });
 }
+
 
 loadData();
 </script>
