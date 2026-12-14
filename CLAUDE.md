@@ -38,7 +38,7 @@ Browser -> GitHub Pages (static `index.html`) -> Google Apps Script web app -> G
   - **🃏 Joker/1 ×2** (per player): closed with a Joker or a 1, so the closer's score doubles. Only the winner can have it; turning it on makes that player the winner. With Joc dublu the closer gets ×4.
   - Order of operations: `(entered score + Atu 50 + Winner 100) × (Joc dublu ? 2 : 1) × (Joker/1 close ? 2 : 1)`. Example: 150 + Winner = 250, Joc dublu + Joker close = ×4 = 1000.
   - The old per-player "2x" pill was replaced by these two toggles (Dec 2026).
-  - Rules reference: official "Remi etalat" rules PDF in the repo (`Remi etalat_ reguli de joc`, Romanian, from cumsejoaca.ro).
+  - Rules reference: `REGULI.md` (Romanian summary of the official Remi etalat rules from cumsejoaca.ro, plus the house rules and how scoring maps to the app). Keep it in sync if scoring changes.
   - Live "= result" preview under each player. Positive modifiers are green/square, negative is red/rounded, Winner is gold.
 - **Fun Stats** also has Atu king, Joker closer, Joc dublu master (only counted from games that have the extra columns) and Nemesis (the opponent who most often finished ahead of each player).
 - **Head-to-Head card**: pick two players and see games each finished ahead, ties, the all-time points difference and the biggest single-game gap. Defaults to the top two in the rankings.
