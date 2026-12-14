@@ -14,6 +14,7 @@ La final sunt [regulile casei](#regulile-casei-remi-famiglia) și cum se trec pu
 | Piese | 106: câte două serii 1–13 în 4 culori (roșu, galben, albastru, negru) + 2 Jokeri (Joly) |
 | Scop | Să scapi de toate piesele de pe tablă etalându-le, cu cât mai multe puncte |
 | Prima etalare | Minim **45 de puncte** și cel puțin **o suită** (sau o terță de 1) |
+| Valoarea pieselor la final | 2–9 = **5**, 10–13 = **10**, 1 = **25**, Joker = **50**, mereu (vezi [5](#5-valoarea-pieselor)) |
 | Închidere | **+100** pentru cine închide |
 | Neetalat la final | **−100** |
 | Nu ai anunțat „3 piese” | **−500** (și atât, nu se mai numără nimic) |
@@ -56,16 +57,40 @@ La final sunt [regulile casei](#regulile-casei-remi-famiglia) și cum se trec pu
 
 ## 5. Valoarea pieselor
 
-| Piesa | Pe masă (etalată) | Rămasă pe tablă la final |
-|---|---|---|
-| 2 – 9 | 5 | 5 |
-| 10 – 13 | 10 | 10 |
-| 1 în 1-2-3 | 5 | 25 |
-| 1 în 12-13-1 | 10 | 25 |
-| 1 în terță (1-1-1…) | 25 | 25 |
-| Joker | valoarea piesei înlocuite | 50 |
-| Joker refolosit | – | 0 |
-| Atu (anunțat de la început) | – | 50 |
+Piesele au două feluri de valori, folosite în momente diferite. **Nu le amesteca.**
+
+### Numărătoarea de la final (scorul jocului)
+
+La sfârșitul jocului fiecare piesă are o **valoare fixă**:
+
+| Piesa | Puncte |
+|---|---|
+| 2 – 9 | **5** |
+| 10 – 13 | **10** |
+| 1 | **25** |
+| Joker | **50** |
+
+- **Valoarea nu depinde de cum a fost folosit 1-ul sau Jokerul.** Un 1 valorează mereu 25, chiar dacă e într-o suită 1-2-3. Un Joker valorează mereu 50, oricare piesă ar înlocui, și **tot 50 chiar dacă a fost refolosit**.
+- Aceleași valori se folosesc pentru toate piesele:
+  - piesele **etalate** pe masă se **adună**;
+  - piesele **lipite la formațiile altora** se **adună** pentru cine le-a lipit;
+  - piesele **rămase pe tablă** se **scad**.
+- Atuul anunțat la început nu e o valoare de piesă. E un bonus separat de **+50** (vezi [3](#3-atu-și-duble-la-începutul-jocului)).
+
+### Doar pentru prima etalare (pragul de 45)
+
+Când verifici dacă prima ta etalare ajunge la **45 de puncte**, unele piese valorează după cum sunt folosite:
+
+| Piesa | Valoare la prima etalare |
+|---|---|
+| 2 – 9 | 5 |
+| 10 – 13 | 10 |
+| 1 în 1-2-3 | 5 |
+| 1 în 12-13-1 | 10 |
+| 1 într-o terță de 1 (1-1-1…) | 25 |
+| Joker | valoarea piesei pe care o înlocuiește |
+
+Aceste valori servesc **numai** la verificarea pragului de 45. Nu se folosesc niciodată la scorul de la final.
 
 ## 6. Desfășurarea jocului
 
@@ -124,6 +149,7 @@ La fiecare tură alegi una dintre variante:
 - Jocul se termină când un jucător scapă de toate piesele. Ultima piesă aruncată este **piesa de închidere**.
 - Cine închide primește **+100**, adunat la punctele formațiilor etalate.
 - Ceilalți jucători primesc punctele formațiilor etalate **minus** valoarea pieselor rămase pe tablă.
+- Toate piesele se numără cu valorile fixe de la final: 5 / 10 / 25 / 50 (vezi [5](#5-valoarea-pieselor)).
 - Cine **nu a etalat** deloc până la închidere primește **−100**.
 - Dacă jocul se termină pentru că **s-au terminat grămezile**, nu primește nimeni cele 100 de puncte.
 - **Câștigă cine are cele mai multe puncte.** De obicei câștigă cel care închide, dar rar se poate întâmpla ca altcineva să aibă mai multe.
@@ -139,9 +165,23 @@ La fiecare tură alegi una dintre variante:
 ## Regulile casei (Remi Famiglia)
 
 - **Cine închide este considerat câștigătorul jocului.** Primește coroana 👑 în aplicație, chiar dacă rar altcineva are mai multe puncte.
+- **Jokerul valorează mereu 50 la final, chiar și refolosit.** Regulile oficiale spun că un Joker refolosit valorează 0; noi nu folosim excepția asta.
+
+**Fiecare pe telefonul lui**
+- Prima dată când deschizi aplicația pe un telefon, alegi cine ești („Eu sunt…”). Se poate schimba din butonul 📱 de sus.
+- **+ Add Game Result** deschide jocul curent pe toate telefoanele. Fiecare își completează propriul scor, iar numerele celorlalți apar pe toate telefoanele în câteva secunde.
+- Când ai terminat, apeși **✓ Gata**. Dacă îți schimbi ceva după aceea, trebuie să apeși din nou Gata.
+- Când toți 4 sunt gata, oricine poate apăsa **Salvează jocul**.
+- Cine nu are telefon la el poate fi completat de altcineva: atingi cardul lui și îi treci punctele.
+
+**Cum numeri cu 🧮**
+- Butonul 🧮 de lângă căsuța de scor deschide un numărător de piese.
+- La **Pe masă** treci câte piese ai etalate și lipite la alții, pe grupe: 2–9, 10–K, 1, Joker. La **Pe tablă** treci piesele rămase la tine.
+- Numărătorul folosește valorile fixe de la final (5 / 10 / 25 / 50) și calculează singur: etalate minus rămase.
+- **Gata** pune rezultatul în căsuța de scor. Butoanele de mai jos se aplică peste el.
 
 **Cum se trec punctele în aplicație**
-- Pentru fiecare jucător scrii punctele jocului: punctele etalate minus piesele rămase pe tablă.
+- Pentru fiecare jucător scrii punctele jocului: punctele etalate minus piesele rămase pe tablă. Le poți scrie direct sau le poți număra cu 🧮.
 - Butoanele adaugă restul:
 
   | Buton | Efect |

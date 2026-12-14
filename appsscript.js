@@ -4,6 +4,7 @@ const PLAYERS = ['Ana', 'Cezi', 'Bogdan', 'Mihai'];
 function doGet(e) {
   const action = e.parameter.action;
   if (action === 'getScores') return getScores();
+  if (action === 'getLive')   return getLive();
   return ContentService.createTextOutput('Invalid action').setMimeType(ContentService.MimeType.TEXT);
 }
 
@@ -16,6 +17,11 @@ function doPost(e) {
     if (data.action === 'addScore')    return addScore(data);
     if (data.action === 'updateScore') return updateScore(data);
     if (data.action === 'deleteScore') return deleteScore(data);
+    if (data.action === 'liveStart')   return liveStart(data);
+    if (data.action === 'liveUpdate')  return liveUpdate(data);
+    if (data.action === 'liveSetGame') return liveSetGame(data);
+    if (data.action === 'liveFinish')  return liveFinish(data);
+    if (data.action === 'liveCancel')  return liveCancel(data);
     return jsonOut({ success: false, error: 'invalid action' });
   } finally {
     lock.releaseLock();
@@ -89,11 +95,15 @@ function sheetHeaders(sheet) {
   return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(h => String(h).trim());
 }
 
-function addScore(data) {
+function appendGame(data) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   const vals = valuesByHeader(data);
   const row = sheetHeaders(sheet).map(h => (h in vals ? vals[h] : ''));
   sheet.appendRow(row);
+}
+
+function addScore(data) {
+  appendGame(data);
   return jsonOut({ success: true });
 }
 
@@ -112,5 +122,114 @@ function deleteScore(data) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   if (!rowMatches(sheet, data.rowIndex, data.expected)) return jsonOut({ success: false, error: 'changed' });
   sheet.deleteRow(data.rowIndex);
+  return jsonOut({ success: true });
+}
+
+// ─── LIVE GAME (each player on their own phone) ──────────────────────────────
+// The game being counted right now is kept as one JSON value in Script
+// Properties (not in the sheet). Every phone reads it every few seconds and
+// writes only the player it is changing. doPost's lock makes the writes
+// happen one at a time, so phones never overwrite each other.
+
+const LIVE_KEY = 'liveGame';
+const LAST_KEY = 'liveLast'; // what happened to the last live game (saved / cancelled, by whom)
+const LIVE_FIELDS = ['entered', 'atu', 'winner', 'joker', 'counts', 'ready'];
+
+function liveProps() { return PropertiesService.getScriptProperties(); }
+
+function readLive() {
+  const s = liveProps().getProperty(LIVE_KEY);
+  return s ? JSON.parse(s) : null;
+}
+
+function writeLive(game) {
+  if (game) liveProps().setProperty(LIVE_KEY, JSON.stringify(game));
+  else liveProps().deleteProperty(LIVE_KEY);
+}
+
+function writeLast(info) {
+  liveProps().setProperty(LAST_KEY, JSON.stringify(info));
+}
+
+function liveOut(game) {
+  return jsonOut({ success: true, game: game });
+}
+
+function getLive() {
+  const last = liveProps().getProperty(LAST_KEY);
+  return jsonOut({ success: true, game: readLive(), last: last ? JSON.parse(last) : null });
+}
+
+function emptyLivePlayer() {
+  return { entered: '', atu: false, winner: false, joker: false, counts: null, ready: false, by: '', at: 0 };
+}
+
+// Joins the game in progress, or starts a new one
+function liveStart(data) {
+  let game = readLive();
+  if (!game) {
+    game = { id: Utilities.getUuid(), version: 1, jocDublu: false, by: data.by || '', startedAt: Date.now(), players: {} };
+    PLAYERS.forEach(p => { game.players[p] = emptyLivePlayer(); });
+    writeLive(game);
+  }
+  return liveOut(game);
+}
+
+function liveUpdate(data) {
+  const game = readLive();
+  if (!game || game.id !== data.id) return jsonOut({ success: false, error: 'gone' });
+  const player = data.player;
+  if (PLAYERS.indexOf(player) < 0) return jsonOut({ success: false, error: 'invalid player' });
+  const me = game.players[player];
+  const fields = data.fields || {};
+  LIVE_FIELDS.forEach(k => { if (k in fields) me[k] = fields[k]; });
+  if (!me.winner) me.joker = false; // only the winner can close with a Joker/1
+  me.by = data.by || '';
+  me.at = Date.now();
+  // Exactly one winner: the others lose it, and their score changes, so they are no longer "ready"
+  if (me.winner) {
+    PLAYERS.forEach(q => {
+      const other = game.players[q];
+      if (q !== player && other.winner) { other.winner = false; other.joker = false; other.ready = false; }
+    });
+  }
+  game.version++;
+  writeLive(game);
+  return liveOut(game);
+}
+
+// Joc dublu changes everyone's score, so everyone has to confirm again
+function liveSetGame(data) {
+  const game = readLive();
+  if (!game || game.id !== data.id) return jsonOut({ success: false, error: 'gone' });
+  const on = !!data.jocDublu;
+  if (game.jocDublu !== on) {
+    game.jocDublu = on;
+    PLAYERS.forEach(p => { game.players[p].ready = false; });
+  }
+  game.version++;
+  writeLive(game);
+  return liveOut(game);
+}
+
+// Saves the game to the sheet, once. If two phones press Save together, the
+// second one finds no live game (or a newer version) and nothing is saved twice.
+function liveFinish(data) {
+  const game = readLive();
+  if (!game || game.id !== data.id) return jsonOut({ success: false, error: 'gone' });
+  if (game.version !== data.version) return jsonOut({ success: false, error: 'changed' });
+  if (!PLAYERS.every(p => game.players[p].ready)) return jsonOut({ success: false, error: 'notready' });
+  appendGame(data);
+  writeLive(null);
+  writeLast({ id: game.id, saved: true, by: data.by || '', at: Date.now() });
+  return jsonOut({ success: true });
+}
+
+function liveCancel(data) {
+  const game = readLive();
+  if (game && game.id === data.id) {
+    writeLive(null);
+    writeLast({ id: game.id, cancelled: true, by: data.by || '', at: Date.now() });
+  }
   return jsonOut({ success: true });
 }

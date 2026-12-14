@@ -646,6 +646,102 @@
   .pill-dublu.active { background: #6fcf9722; border-style: solid; border-color: #6fcf97; color: #6fcf97; }
   .pill-dublu-hint { display: block; font-size: 0.7rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
 
+  /* SCORE BOX + COUNTER BUTTON */
+  .score-input-row { display: flex; gap: 6px; }
+  .score-input-row input { flex: 1; min-width: 0; }
+  .btn-counter {
+    flex-shrink: 0;
+    width: 44px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+  .btn-counter:hover { border-color: var(--accent); }
+
+  /* TILE COUNTER */
+  .counter-overlay { z-index: 300; }
+  .counter-modal { max-width: 420px; }
+  .counter-total {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 8px 0 14px;
+  }
+  .counter-total .muted { color: var(--muted); font-size: 1.2rem; }
+  .counter-section { background: var(--surface2); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .counter-head { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .counter-head.plus  { color: #6fcf97; }
+  .counter-head.minus { color: var(--accent2); }
+  .counter-row { display: grid; grid-template-columns: 1fr 44px 40px 44px 52px; align-items: center; gap: 6px; padding: 3px 0; }
+  .counter-label { font-weight: 600; }
+  .counter-label small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .counter-btn {
+    height: 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1.3rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .counter-btn:active { background: var(--border); }
+  .counter-val { text-align: center; font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; }
+  .counter-sub { text-align: right; font-size: 0.8rem; color: var(--muted); }
+
+  /* WHO AM I */
+  .me-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .me-btn:hover { border-color: var(--accent); color: var(--text); }
+  .me-overlay { z-index: 400; }
+  .me-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .me-choice {
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    padding: 16px;
+    cursor: pointer;
+  }
+
+  /* LIVE GAME (each player on their own phone) */
+  .live-only { display: none; }
+  #add-modal-overlay.live .live-only { display: block; }
+  #add-modal-overlay.live .modal-actions .live-only { display: inline-block; }
+  .modal-field.me { background: #f0c0400d; border: 1px solid #f0c04044; border-radius: 10px; padding: 8px; margin: -9px; }
+  .live-card-status { font-size: 0.72rem; color: var(--muted); margin: -4px 0 6px; min-height: 14px; }
+  .live-card-status.ready { color: #6fcf97; }
+  .pill-ready {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid #6fcf9755;
+    border-radius: 8px;
+    color: #6fcf97aa;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 8px;
+    cursor: pointer;
+  }
+  .pill-ready.active { background: #6fcf97; border-color: #6fcf97; color: #0e0e10; }
+  .live-line { font-size: 0.85rem; color: var(--muted); margin: -8px 0 14px; }
+  .live-line strong { color: var(--text); }
+  .live-line .warn { color: var(--accent2); }
+
   /* GAME BADGES IN HISTORY TABLE */
   .game-badges { font-size: 0.75rem; margin-left: 4px; white-space: nowrap; }
 
@@ -706,7 +802,7 @@
 
 <header>
   <h1>Remi Famiglia</h1>
-  <span>Ana · Cezi · Bogdan · Mihai</span>
+  <button type="button" class="me-btn" id="me-btn" onclick="openMePicker()">📱 Cine ești?</button>
 </header>
 
 <div class="container">
@@ -798,20 +894,22 @@
 <div class="modal-overlay" id="add-modal-overlay" onclick="handleAddOverlayClick(event)">
   <div class="modal">
     <div class="modal-title">Add Game Result</div>
-    <div class="modal-subtitle">Today's date will be saved automatically</div>
+    <div class="modal-subtitle" id="add-modal-subtitle">Today's date will be saved automatically</div>
 
     <button type="button" class="pill-dublu" id="new-dublu" onclick="toggleDublu('new')">🎲 Joc dublu ×2 <span class="pill-dublu-hint">Atu is a Joker or a 1: everyone's score doubles</span></button>
 
     <div class="modal-scores">
-      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Ana" placeholder="0" oninput="onScoreInput('new-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Ana-atu" onclick="toggleMod('new-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Ana-winner" onclick="toggleWinner('new', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="new-Ana-joker" onclick="toggleJoker('new', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Ana-result"></div></div></div>
-      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Cezi" placeholder="0" oninput="onScoreInput('new-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Cezi-atu" onclick="toggleMod('new-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Cezi-winner" onclick="toggleWinner('new', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="new-Cezi-joker" onclick="toggleJoker('new', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Cezi-result"></div></div></div>
-      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Bogdan" placeholder="0" oninput="onScoreInput('new-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Bogdan-atu" onclick="toggleMod('new-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Bogdan-winner" onclick="toggleWinner('new', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="new-Bogdan-joker" onclick="toggleJoker('new', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Bogdan-result"></div></div></div>
-      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="new-Mihai" placeholder="0" oninput="onScoreInput('new-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Mihai-atu" onclick="toggleMod('new-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Mihai-winner" onclick="toggleWinner('new', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="new-Mihai-joker" onclick="toggleJoker('new', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Mihai-result"></div></div></div>
+      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="live-card-status live-only" id="new-Ana-status"></div><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="new-Ana" placeholder="0" oninput="onScoreInput('new-Ana')"><button type="button" class="btn-counter" onclick="openCounter('new', 'Ana')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Ana-atu" onclick="toggleMod('new-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Ana-winner" onclick="toggleWinner('new', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="new-Ana-joker" onclick="toggleJoker('new', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Ana-result"></div><button type="button" class="pill-ready live-only" id="new-Ana-ready" onclick="toggleReady('Ana')">✓ Gata</button></div></div>
+      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="live-card-status live-only" id="new-Cezi-status"></div><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="new-Cezi" placeholder="0" oninput="onScoreInput('new-Cezi')"><button type="button" class="btn-counter" onclick="openCounter('new', 'Cezi')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Cezi-atu" onclick="toggleMod('new-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Cezi-winner" onclick="toggleWinner('new', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="new-Cezi-joker" onclick="toggleJoker('new', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Cezi-result"></div><button type="button" class="pill-ready live-only" id="new-Cezi-ready" onclick="toggleReady('Cezi')">✓ Gata</button></div></div>
+      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="live-card-status live-only" id="new-Bogdan-status"></div><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="new-Bogdan" placeholder="0" oninput="onScoreInput('new-Bogdan')"><button type="button" class="btn-counter" onclick="openCounter('new', 'Bogdan')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Bogdan-atu" onclick="toggleMod('new-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Bogdan-winner" onclick="toggleWinner('new', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="new-Bogdan-joker" onclick="toggleJoker('new', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Bogdan-result"></div><button type="button" class="pill-ready live-only" id="new-Bogdan-ready" onclick="toggleReady('Bogdan')">✓ Gata</button></div></div>
+      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="live-card-status live-only" id="new-Mihai-status"></div><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="new-Mihai" placeholder="0" oninput="onScoreInput('new-Mihai')"><button type="button" class="btn-counter" onclick="openCounter('new', 'Mihai')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('new-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="new-Mihai-atu" onclick="toggleMod('new-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="new-Mihai-winner" onclick="toggleWinner('new', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="new-Mihai-joker" onclick="toggleJoker('new', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="new-Mihai-result"></div><button type="button" class="pill-ready live-only" id="new-Mihai-ready" onclick="toggleReady('Mihai')">✓ Gata</button></div></div>
     </div>
 
+    <div class="live-line live-only" id="live-line"></div>
     <div class="modal-actions">
       <button class="btn-save" id="add-modal-save" onclick="submitScore()">Save Game</button>
-      <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-cancel" id="add-modal-close" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-delete live-only" id="live-cancel" onclick="cancelLiveGame()">Anulează jocul</button>
     </div>
     <div class="modal-status" id="add-modal-status"></div>
   </div>
@@ -831,10 +929,10 @@
     <button type="button" class="pill-dublu" id="modal-dublu" onclick="toggleDublu('modal')">🎲 Joc dublu ×2 <span class="pill-dublu-hint">Atu is a Joker or a 1: everyone's score doubles</span></button>
 
     <div class="modal-scores">
-      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Ana" placeholder="0" oninput="onScoreInput('modal-Ana')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Ana-atu" onclick="toggleMod('modal-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Ana-winner" onclick="toggleWinner('modal', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Ana-joker" onclick="toggleJoker('modal', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Ana-result"></div></div></div>
-      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Cezi" placeholder="0" oninput="onScoreInput('modal-Cezi')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Cezi-atu" onclick="toggleMod('modal-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Cezi-winner" onclick="toggleWinner('modal', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Cezi-joker" onclick="toggleJoker('modal', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Cezi-result"></div></div></div>
-      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Bogdan" placeholder="0" oninput="onScoreInput('modal-Bogdan')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Bogdan-atu" onclick="toggleMod('modal-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Bogdan-winner" onclick="toggleWinner('modal', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Bogdan-joker" onclick="toggleJoker('modal', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Bogdan-result"></div></div></div>
-      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><input type="text" inputmode="numeric" id="modal-Mihai" placeholder="0" oninput="onScoreInput('modal-Mihai')"><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Mihai-atu" onclick="toggleMod('modal-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Mihai-winner" onclick="toggleWinner('modal', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Mihai-joker" onclick="toggleJoker('modal', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Mihai-result"></div></div></div>
+      <div class="modal-field ana"><label style="color:var(--ana)">Ana</label><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="modal-Ana" placeholder="0" oninput="onScoreInput('modal-Ana')"><button type="button" class="btn-counter" onclick="openCounter('modal', 'Ana')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Ana', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Ana-atu" onclick="toggleMod('modal-Ana', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Ana-winner" onclick="toggleWinner('modal', 'Ana')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Ana-joker" onclick="toggleJoker('modal', 'Ana')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Ana-result"></div></div></div>
+      <div class="modal-field cezi"><label style="color:var(--cezi)">Cezi</label><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="modal-Cezi" placeholder="0" oninput="onScoreInput('modal-Cezi')"><button type="button" class="btn-counter" onclick="openCounter('modal', 'Cezi')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Cezi', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Cezi-atu" onclick="toggleMod('modal-Cezi', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Cezi-winner" onclick="toggleWinner('modal', 'Cezi')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Cezi-joker" onclick="toggleJoker('modal', 'Cezi')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Cezi-result"></div></div></div>
+      <div class="modal-field bogdan"><label style="color:var(--bogdan)">Bogdan</label><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="modal-Bogdan" placeholder="0" oninput="onScoreInput('modal-Bogdan')"><button type="button" class="btn-counter" onclick="openCounter('modal', 'Bogdan')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Bogdan', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Bogdan-atu" onclick="toggleMod('modal-Bogdan', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Bogdan-winner" onclick="toggleWinner('modal', 'Bogdan')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Bogdan-joker" onclick="toggleJoker('modal', 'Bogdan')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Bogdan-result"></div></div></div>
+      <div class="modal-field mihai"><label style="color:var(--mihai)">Mihai</label><div class="scoring-controls"><div class="score-input-row"><input type="text" inputmode="numeric" id="modal-Mihai" placeholder="0" oninput="onScoreInput('modal-Mihai')"><button type="button" class="btn-counter" onclick="openCounter('modal', 'Mihai')" title="Numără piesele">🧮</button></div><div class="pills-row"><button type="button" class="pill-neg" data-value="-100" onclick="setPreset('modal-Mihai', -100, this)">-100</button></div><div class="pills-row"><button type="button" class="pill-pos" id="modal-Mihai-atu" onclick="toggleMod('modal-Mihai', 'atu')">Atu +50</button><button type="button" class="pill-winner" id="modal-Mihai-winner" onclick="toggleWinner('modal', 'Mihai')">👑 Winner</button><button type="button" class="pill-joker" id="modal-Mihai-joker" onclick="toggleJoker('modal', 'Mihai')">🃏 Joker/1 ×2</button></div><div class="score-result" id="modal-Mihai-result"></div></div></div>
     </div>
 
     <div class="modal-actions">
@@ -843,6 +941,32 @@
       <button class="btn-delete" id="modal-delete" onclick="confirmDelete()">Delete game</button>
     </div>
     <div class="modal-status" id="modal-status"></div>
+  </div>
+</div>
+
+<!-- TILE COUNTER -->
+<div class="modal-overlay counter-overlay" id="counter-overlay" onclick="if (event.target === this) cancelCounter()">
+  <div class="modal counter-modal">
+    <div class="modal-title">🧮 Numără piesele · <span id="counter-name"></span></div>
+    <div class="counter-total" id="counter-total"></div>
+    <div id="counter-body"></div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="applyCounter()">Gata</button>
+      <button class="btn-cancel" onclick="cancelCounter()">Renunță</button>
+      <button class="btn-cancel" onclick="clearCounter()">Șterge tot</button>
+    </div>
+  </div>
+</div>
+
+<!-- WHO AM I -->
+<div class="modal-overlay me-overlay" id="me-overlay" onclick="if (event.target === this) closeMePicker()">
+  <div class="modal">
+    <div class="modal-title">Eu sunt…</div>
+    <div class="modal-subtitle">Telefonul ține minte cine ești, ca să-ți numeri singur punctele.</div>
+    <div class="me-grid" id="me-grid"></div>
+    <div class="modal-actions" style="margin-top:16px">
+      <button class="btn-cancel" onclick="setMe('-')">Doar mă uit</button>
+    </div>
   </div>
 </div>
 
@@ -1469,6 +1593,7 @@ function openModal(rowIndex, gameNum) {
   // syncModalControls works the bonuses back out, so the boxes show the points
   // before bonuses and saving without changes gives exactly the same scores.
   editingRow = { rowIndex, gameNum, expected: snapshotRow(row) };
+  counterCounts.modal = {};
 
   document.getElementById('modal-subtitle').textContent = `Game #${gameNum} · points shown before bonuses`;
   document.getElementById('modal-date').value = toInputDate(row['Date']);
@@ -1551,22 +1676,308 @@ async function confirmDelete() {
   }
 }
 
-// ─── ADD GAME MODAL ────────────────────────────────────────────────────────────
+// ─── ADD GAME (live: each player on their own phone) ──────────────────────────
+// Opening "Add Game Result" joins the game being counted right now (or starts
+// one). Every phone shows all 4 players; each player fills in their own card
+// and taps "Gata". Changes are sent to the Apps Script and every phone checks
+// for the others' changes every few seconds. When all 4 are ready, any phone
+// can save. If the live game can't be reached (old script, no internet at
+// the start), the modal works as before: one phone fills everything in.
 
-function openAddModal() {
+const LIVE_POLL_MS = 3000;
+const LIVE_PUSH_DELAY_MS = 700;
+
+let live = null;          // the live game as last received from the server
+let liveMode = false;     // true while the Add modal is synced with other phones
+let liveDirty = {};       // player -> local changes not yet confirmed by the server
+let liveChanges = {};     // player -> how many local changes (to know if a push is still the latest)
+let liveTimers = {};      // player -> pending push timer
+let liveSeq = 0;          // goes up on every local change; a poll that overlaps one is ignored
+let livePushing = 0;      // pushes in flight
+let liveGameDirty = false;
+let livePollTimer = null;
+let liveOnline = true;
+let liveClosing = false;
+let liveConnecting = false;
+
+async function openAddModal() {
   resetControls('new-');
-  document.getElementById('add-modal-status').textContent = '';
-  document.getElementById('add-modal-status').className = 'modal-status';
-  document.getElementById('add-modal-save').disabled = false;
+  counterCounts.new = {};
+  PLAYERS.forEach(p => setActive('new-' + p + '-ready', false));
+  live = null; liveMode = false; liveDirty = {}; liveChanges = {}; liveGameDirty = false; liveOnline = true; liveClosing = false; liveConnecting = true;
+  Object.values(liveTimers).forEach(clearTimeout); liveTimers = {};
+  const statusEl = document.getElementById('add-modal-status');
+  statusEl.textContent = 'Se conectează…';
+  statusEl.className = 'modal-status';
+  arrangeCards();
+  renderLiveUi();
   document.getElementById('add-modal-overlay').classList.add('open');
+
+  try {
+    const res = await postAction({ action: 'liveStart', by: getMe() || '' });
+    if (!isAddModalOpen()) return;
+    live = res.game;
+    liveMode = true;
+    statusEl.textContent = '';
+    applyLiveState(live, true);
+    // Anything changed while connecting is sent now
+    PLAYERS.forEach(p => { if (liveDirty[p]) schedulePush(p, 0); });
+    if (liveGameDirty) pushGame();
+    startPolling();
+  } catch (e) {
+    // Live game not available: the modal works on this phone only
+    liveMode = false;
+    statusEl.textContent = '';
+  }
+  liveConnecting = false;
+  renderLiveUi();
+}
+
+function isAddModalOpen() {
+  return document.getElementById('add-modal-overlay').classList.contains('open');
 }
 
 function closeAddModal() {
-  document.getElementById('add-modal-overlay').classList.remove('open');
+  // Send anything still waiting, so other phones see it
+  if (liveMode) PLAYERS.forEach(p => { if (liveTimers[p]) pushPlayer(p); });
+  stopPolling();
+  liveMode = false;
+  document.getElementById('add-modal-overlay').classList.remove('open', 'live');
 }
 
 function handleAddOverlayClick(e) {
   if (e.target === document.getElementById('add-modal-overlay')) closeAddModal();
+}
+
+// Puts this phone's player first and highlights them
+function arrangeCards() {
+  const me = getMe();
+  const grid = document.querySelector('#add-modal-overlay .modal-scores');
+  const order = me ? [me].concat(PLAYERS.filter(p => p !== me)) : PLAYERS;
+  order.forEach(p => {
+    const card = grid.querySelector('.modal-field.' + p.toLowerCase());
+    card.classList.toggle('me', p === me);
+    grid.appendChild(card);
+  });
+}
+
+function setActive(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('active', !!on);
+}
+
+function allReady() {
+  return PLAYERS.every(p => isActive('new-' + p + '-ready'));
+}
+
+function anyPending() {
+  return liveGameDirty || livePushing > 0 || PLAYERS.some(p => liveDirty[p]);
+}
+
+// Called after every change made on this phone in the Add modal
+function afterLocalChange(prefix, players, keepReady) {
+  if (prefix !== 'new') return;
+  players.forEach(p => {
+    if (!keepReady) setActive('new-' + p + '-ready', false);
+    liveDirty[p] = true;
+    liveChanges[p] = (liveChanges[p] || 0) + 1;
+    liveSeq++;
+    schedulePush(p, LIVE_PUSH_DELAY_MS);
+  });
+  renderLiveUi();
+}
+
+function schedulePush(player, delay) {
+  clearTimeout(liveTimers[player]);
+  liveTimers[player] = setTimeout(() => pushPlayer(player), delay);
+}
+
+function playerFields(player) {
+  const pid = 'new-' + player;
+  return {
+    entered: document.getElementById(pid).value.trim(),
+    atu:     isActive(pid + '-atu'),
+    winner:  isActive(pid + '-winner'),
+    joker:   isActive(pid + '-joker'),
+    ready:   isActive(pid + '-ready'),
+    counts:  counterCounts.new[player] || null,
+  };
+}
+
+async function pushPlayer(player) {
+  clearTimeout(liveTimers[player]);
+  liveTimers[player] = null;
+  if (!liveMode || !live) return;
+  const sentChange = liveChanges[player];
+  livePushing++;
+  try {
+    const res = await postAction({ action: 'liveUpdate', id: live.id, player, by: getMe() || '', fields: playerFields(player) });
+    setOnline(true);
+    if (liveChanges[player] === sentChange && !liveTimers[player]) liveDirty[player] = false;
+    applyLiveState(res.game);
+  } catch (e) {
+    if (e.code === 'gone') { await liveGone(); return; }
+    setOnline(false);
+    if (!liveTimers[player]) schedulePush(player, LIVE_POLL_MS); // try again
+  } finally {
+    livePushing--;
+    renderLiveUi();
+  }
+}
+
+async function pushGame() {
+  if (!liveMode || !live) return;
+  livePushing++;
+  liveSeq++;
+  const on = isActive('new-dublu');
+  try {
+    const res = await postAction({ action: 'liveSetGame', id: live.id, by: getMe() || '', jocDublu: on });
+    setOnline(true);
+    if (isActive('new-dublu') === on) liveGameDirty = false;
+    applyLiveState(res.game);
+  } catch (e) {
+    if (e.code === 'gone') { await liveGone(); return; }
+    setOnline(false);
+    setTimeout(pushGame, LIVE_POLL_MS);
+  } finally {
+    livePushing--;
+    renderLiveUi();
+  }
+}
+
+// Shows the server's state on every card, except the ones with local
+// changes still on their way (so nobody's typing gets overwritten).
+function applyLiveState(game, force) {
+  if (!game) return;
+  if (!force && live && game.id === live.id && game.version < live.version) return; // older answer
+  live = game;
+  if (!liveGameDirty) setActive('new-dublu', game.jocDublu);
+  PLAYERS.forEach(p => {
+    if (liveDirty[p]) return;
+    if (counterOpen && counterOpen.prefix === 'new' && counterOpen.player === p) return;
+    const s = game.players[p] || {};
+    const pid = 'new-' + p;
+    const input = document.getElementById(pid);
+    if (document.activeElement !== input) input.value = s.entered == null ? '' : s.entered;
+    setActive(pid + '-atu', s.atu);
+    setActive(pid + '-winner', s.winner);
+    setActive(pid + '-joker', s.joker);
+    setActive(pid + '-ready', s.ready);
+    counterCounts.new[p] = s.counts || null;
+    syncPresetPills(pid);
+  });
+  refreshAllResults('new');
+  renderLiveUi();
+}
+
+function startPolling() {
+  stopPolling();
+  livePollTimer = setInterval(pollLive, LIVE_POLL_MS);
+}
+
+function stopPolling() {
+  if (livePollTimer) clearInterval(livePollTimer);
+  livePollTimer = null;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && liveMode) pollLive();
+});
+
+async function pollLive() {
+  if (!liveMode || !live || document.hidden || livePushing > 0) return;
+  const seq = liveSeq;
+  try {
+    const res = await fetch(SCRIPT_URL + '?action=getLive').then(r => r.json());
+    setOnline(true);
+    if (!liveMode || !live) return;
+    if (!res.game || res.game.id !== live.id) { await liveGone(res.last); return; }
+    if (seq !== liveSeq || livePushing > 0) return; // a local change happened meanwhile
+    applyLiveState(res.game);
+  } catch (e) {
+    setOnline(false);
+  }
+}
+
+// The live game ended on another phone (saved or cancelled)
+async function liveGone(last) {
+  if (liveClosing) return;
+  liveClosing = true;
+  const gameId = live && live.id;
+  stopPolling();
+  liveMode = false;
+  if (last === undefined) {
+    try { last = (await fetch(SCRIPT_URL + '?action=getLive').then(r => r.json())).last; } catch (e) { last = null; }
+  }
+  const statusEl = document.getElementById('add-modal-status');
+  const who = last && last.by ? ' de ' + last.by : '';
+  if (last && last.id === gameId && last.cancelled) {
+    statusEl.className = 'modal-status err';
+    statusEl.textContent = '✗ Jocul a fost anulat' + who + '.';
+  } else {
+    statusEl.className = 'modal-status ok';
+    statusEl.textContent = '✓ Salvat' + who + '!';
+  }
+  document.getElementById('add-modal-save').disabled = true;
+  await loadData();
+  setTimeout(() => { if (isAddModalOpen()) closeAddModal(); }, 1500);
+}
+
+function setOnline(on) {
+  if (liveOnline === on) return;
+  liveOnline = on;
+  renderLiveUi();
+}
+
+function renderLiveUi() {
+  const overlay = document.getElementById('add-modal-overlay');
+  overlay.classList.toggle('live', liveMode);
+  const me = getMe();
+  document.getElementById('add-modal-subtitle').textContent = liveMode
+    ? 'Fiecare își completează scorul pe telefonul lui · data de azi se salvează automat'
+    : "Today's date will be saved automatically";
+  document.getElementById('add-modal-close').textContent = liveMode ? 'Închide' : 'Cancel';
+  const saveBtn = document.getElementById('add-modal-save');
+  if (!liveMode) {
+    saveBtn.textContent = 'Save Game';
+    saveBtn.disabled = liveConnecting || liveClosing;
+    return;
+  }
+  const ready = PLAYERS.filter(p => isActive('new-' + p + '-ready'));
+  const waiting = PLAYERS.filter(p => !ready.includes(p));
+  PLAYERS.forEach(p => {
+    const el = document.getElementById('new-' + p + '-status');
+    const s = live && live.players[p];
+    const isReady = isActive('new-' + p + '-ready');
+    let text = isReady ? '✓ gata' : (s && (s.entered !== '' || s.at) ? '⏳ numără…' : 'așteaptă');
+    if (me && p !== me && liveDirty[p]) text = 'completezi pentru ' + p;
+    else if (s && s.by && s.by !== p) text += ' · completat de ' + s.by;
+    el.textContent = text;
+    el.classList.toggle('ready', isReady);
+  });
+  let line = `<strong>${ready.length} / ${PLAYERS.length} gata</strong>`;
+  if (waiting.length) line += ' · așteptăm ' + waiting.join(', ');
+  if (!liveOnline) line += ' · <span class="warn">⚠ nu se sincronizează</span>';
+  document.getElementById('live-line').innerHTML = line;
+  saveBtn.disabled = liveClosing || !allReady() || anyPending() || !liveOnline;
+  saveBtn.textContent = 'Salvează jocul';
+}
+
+function toggleReady(player) {
+  document.getElementById('new-' + player + '-ready').classList.toggle('active');
+  afterLocalChange('new', [player], true);
+}
+
+async function cancelLiveGame() {
+  if (!live || !window.confirm('Anulezi jocul pentru toată lumea? Punctele introduse se pierd.')) return;
+  try {
+    await postAction({ action: 'liveCancel', id: live.id, by: getMe() || '' });
+    await liveGone({ id: live.id, cancelled: true, by: getMe() || '' });
+  } catch (e) {
+    const statusEl = document.getElementById('add-modal-status');
+    statusEl.className = 'modal-status err';
+    statusEl.textContent = '✗ Nu s-a putut anula. Încearcă din nou.';
+  }
 }
 
 async function submitScore() {
@@ -1576,32 +1987,179 @@ async function submitScore() {
   PLAYERS.forEach(p => { scores[p] = computeFinal('new-' + p); });
   const winner = getWinner('new');
 
-  // Guard against a mis-tap saving a game where nobody scored anything
-  const isEmpty = !winner && PLAYERS.every(p => scores[p] === 0);
-  if (isEmpty && !window.confirm('No scores entered. Save an empty game anyway?')) return;
+  if (liveMode) {
+    if (!allReady() || anyPending()) return;
+  } else {
+    // Guard against a mis-tap saving a game where nobody scored anything
+    const isEmpty = !winner && PLAYERS.every(p => scores[p] === 0);
+    if (isEmpty && !window.confirm('No scores entered. Save an empty game anyway?')) return;
+  }
 
-  const today = localToday();
+  const payload = { date: localToday(), scores, winner, ...gameExtras('new') };
   btn.disabled = true;
   statusEl.className = 'modal-status';
   statusEl.textContent = 'Saving…';
 
   try {
-    await postAction({ action: 'addScore', date: today, scores, winner, ...gameExtras('new') });
+    if (liveMode) {
+      liveClosing = true;
+      stopPolling();
+      await postAction({ action: 'liveFinish', id: live.id, version: live.version, by: getMe() || '', ...payload });
+      liveMode = false;
+    } else {
+      await postAction({ action: 'addScore', ...payload });
+    }
     statusEl.className = 'modal-status ok';
     statusEl.textContent = '✓ Saved!';
     await loadData();
     setTimeout(closeAddModal, 800);
   } catch(e) {
+    if (liveMode && e.code === 'gone') { liveClosing = false; await liveGone(); return; }
     statusEl.className = 'modal-status err';
-    statusEl.textContent = '✗ Save failed. Try again.';
-    btn.disabled = false;
+    statusEl.textContent = liveMode && (e.code === 'changed' || e.code === 'notready')
+      ? '✗ Cineva a schimbat ceva chiar acum. Verifică și apasă din nou.'
+      : '✗ Save failed. Try again.';
+    if (liveMode) { liveClosing = false; startPolling(); pollLive(); }
+    renderLiveUi();
+    if (!liveMode) btn.disabled = false;
   }
 }
 
+// ─── WHO AM I (remembered on this phone) ──────────────────────────────────────
 
-// Keep sign button state in sync when user types manually
+const ME_KEY = 'remiMe';
 
+function getMe() {
+  try { const m = localStorage.getItem(ME_KEY); return PLAYERS.includes(m) ? m : null; } catch (e) { return null; }
+}
 
+function meAsked() {
+  try { return localStorage.getItem(ME_KEY) !== null; } catch (e) { return true; }
+}
+
+function setMe(player) {
+  try { localStorage.setItem(ME_KEY, player); } catch (e) { /* private mode: not remembered */ }
+  closeMePicker();
+  renderMe();
+  arrangeCards();
+  renderLiveUi();
+}
+
+function renderMe() {
+  const me = getMe();
+  document.getElementById('me-btn').innerHTML = me
+    ? `📱 <span style="color:${COLORS[me]}">${me}</span> · schimbă`
+    : '📱 Cine ești?';
+}
+
+function openMePicker() {
+  const me = getMe();
+  document.getElementById('me-grid').innerHTML = PLAYERS.map(p =>
+    `<button type="button" class="me-choice" style="color:${COLORS[p]};${p === me ? `border-color:${COLORS[p]}` : ''}" onclick="setMe('${p}')">${p}</button>`
+  ).join('');
+  document.getElementById('me-overlay').classList.add('open');
+}
+
+function closeMePicker() {
+  document.getElementById('me-overlay').classList.remove('open');
+}
+
+// ─── TILE COUNTER ─────────────────────────────────────────────────────────────
+// End-of-game values are fixed: 2–9 = 5, 10–13 = 10, 1 = 25, Joker = 50,
+// whatever the tile was used for (see REGULI.md). Tiles on the table (and
+// tiles added to other players' sets) add, tiles left on the rack subtract.
+
+const TILE_GROUPS = [
+  { key: 'small', label: '2–9',   pts: 5 },
+  { key: 'big',   label: '10–K',  pts: 10 },
+  { key: 'ace',   label: '1',     pts: 25 },
+  { key: 'joker', label: 'Joker', pts: 50 },
+];
+const COUNTER_SECTIONS = [
+  { key: 'table', label: 'Pe masă', hint: 'etalate + lipite la alții', cls: 'plus', sign: 1 },
+  { key: 'rack',  label: 'Pe tablă', hint: 'rămase la tine', cls: 'minus', sign: -1 },
+];
+
+let counterCounts = { new: {}, modal: {} };
+let counterOpen = null; // { prefix, player, before }
+
+function emptyCounts() {
+  const c = {};
+  COUNTER_SECTIONS.forEach(s => { c[s.key] = {}; TILE_GROUPS.forEach(g => { c[s.key][g.key] = 0; }); });
+  return c;
+}
+
+function countsFor(prefix, player) {
+  if (!counterCounts[prefix][player]) counterCounts[prefix][player] = emptyCounts();
+  return counterCounts[prefix][player];
+}
+
+function sectionPoints(counts, section) {
+  return TILE_GROUPS.reduce((sum, g) => sum + (counts[section][g.key] || 0) * g.pts, 0);
+}
+
+function counterTotal(counts) {
+  return COUNTER_SECTIONS.reduce((sum, s) => sum + s.sign * sectionPoints(counts, s.key), 0);
+}
+
+function openCounter(prefix, player) {
+  counterOpen = { prefix, player, before: JSON.stringify(countsFor(prefix, player)) };
+  const name = document.getElementById('counter-name');
+  name.textContent = player;
+  name.style.color = COLORS[player];
+  renderCounter();
+  document.getElementById('counter-overlay').classList.add('open');
+}
+
+function renderCounter() {
+  if (!counterOpen) return;
+  const c = countsFor(counterOpen.prefix, counterOpen.player);
+  const plus = sectionPoints(c, 'table'), minus = sectionPoints(c, 'rack');
+  const total = plus - minus;
+  document.getElementById('counter-total').innerHTML =
+    `<span class="muted">+${plus} − ${minus} =</span> <span style="color:${total > 0 ? '#6fcf97' : total < 0 ? 'var(--accent2)' : 'var(--text)'}">${total}</span>`;
+  document.getElementById('counter-body').innerHTML = COUNTER_SECTIONS.map(s => `
+    <div class="counter-section">
+      <div class="counter-head ${s.cls}"><span>${s.label} ${s.sign > 0 ? '+' : '−'}</span><span>${s.hint}</span></div>
+      ${TILE_GROUPS.map(g => `<div class="counter-row">
+        <div class="counter-label">${g.label}<small>${g.pts} p</small></div>
+        <button type="button" class="counter-btn" onclick="stepCounter('${s.key}', '${g.key}', -1)">−</button>
+        <div class="counter-val">${c[s.key][g.key]}</div>
+        <button type="button" class="counter-btn" onclick="stepCounter('${s.key}', '${g.key}', 1)">+</button>
+        <div class="counter-sub">${c[s.key][g.key] * g.pts}</div>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+function stepCounter(section, key, delta) {
+  const c = countsFor(counterOpen.prefix, counterOpen.player);
+  c[section][key] = Math.max(0, (c[section][key] || 0) + delta);
+  renderCounter();
+}
+
+function clearCounter() {
+  counterCounts[counterOpen.prefix][counterOpen.player] = emptyCounts();
+  renderCounter();
+}
+
+// Puts the total in the player's score box; bonuses still apply on top
+function applyCounter() {
+  const { prefix, player } = counterOpen;
+  const pid = prefix + '-' + player;
+  document.getElementById(pid).value = String(counterTotal(countsFor(prefix, player)));
+  closeCounter();
+  onScoreInput(pid);
+}
+
+function cancelCounter() {
+  if (counterOpen) counterCounts[counterOpen.prefix][counterOpen.player] = JSON.parse(counterOpen.before);
+  closeCounter();
+}
+
+function closeCounter() {
+  counterOpen = null;
+  document.getElementById('counter-overlay').classList.remove('open');
+}
 
 // ─── WINNER / JOKER / JOC DUBLU HELPERS ───────────────────────────────────────
 
@@ -1616,10 +2174,14 @@ function toggleWinner(prefix, player) {
   const wasActive = isActive(prefix + '-' + player + '-winner');
   PLAYERS.forEach(p => {
     const b = document.getElementById(prefix + '-' + p + '-winner');
-    if (b) b.classList.toggle('active', !wasActive && p === player);
+    if (!b) return;
+    // A player who loses the crown gets a new score, so they must confirm again
+    if (p !== player && b.classList.contains('active') && !wasActive) setActive(prefix + '-' + p + '-ready', false);
+    b.classList.toggle('active', !wasActive && p === player);
   });
   syncJokerPills(prefix);
   refreshAllResults(prefix);
+  afterLocalChange(prefix, [player]);
 }
 
 // Closing with a Joker or a 1 doubles the closer's score, so turning it on
@@ -1632,6 +2194,7 @@ function toggleJoker(prefix, player) {
     if (b) b.classList.toggle('active', turnOn && p === player);
   });
   refreshAllResults(prefix);
+  afterLocalChange(prefix, [player]);
 }
 
 function syncJokerPills(prefix) {
@@ -1645,6 +2208,14 @@ function syncJokerPills(prefix) {
 function toggleDublu(prefix) {
   document.getElementById(prefix + '-dublu').classList.toggle('active');
   refreshAllResults(prefix);
+  if (prefix === 'new') {
+    // Everyone's score changes, so everyone confirms again
+    PLAYERS.forEach(p => setActive('new-' + p + '-ready', false));
+    liveGameDirty = true;
+    liveSeq++;
+    pushGame();
+    renderLiveUi();
+  }
 }
 
 function refreshAllResults(prefix) {
@@ -1775,11 +2346,15 @@ function setPreset(pid, value, btn) {
   document.getElementById(pid).value = wasActive ? '' : value;
   if (!wasActive) btn.classList.add('active');
   updateResult(pid);
+  const { prefix, player } = splitPid(pid);
+  afterLocalChange(prefix, [player]);
 }
 
 function toggleMod(pid, mod) {
   document.getElementById(pid + '-' + mod).classList.toggle('active');
   updateResult(pid);
+  const { prefix, player } = splitPid(pid);
+  afterLocalChange(prefix, [player]);
 }
 
 function onScoreInput(pid) {
@@ -1787,6 +2362,8 @@ function onScoreInput(pid) {
   const ctrl  = input.closest('.scoring-controls');
   if (ctrl) ctrl.querySelectorAll('.pill-neg').forEach(b => b.classList.remove('active'));
   updateResult(pid);
+  const { prefix, player } = splitPid(pid);
+  afterLocalChange(prefix, [player]);
 }
 
 function syncPresetPills(pid) {
@@ -1836,6 +2413,8 @@ function syncModalControls(row) {
 }
 
 
+renderMe();
+if (!meAsked()) openMePicker();
 loadData();
 </script>
 </body>
