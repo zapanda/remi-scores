@@ -705,6 +705,31 @@
     white-space: nowrap;
   }
   .me-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ADD GAME BUTTON IN THE STICKY HEADER (always reachable without scrolling) */
+  header { gap: 12px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .me-change { text-transform: none; letter-spacing: 0; }
+  .header-add {
+    background: var(--accent);
+    color: #0e0e10;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    padding: 9px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .header-add:hover { opacity: 0.88; }
+  @media (max-width: 480px) {
+    header { padding: 12px 14px; }
+    header h1 { font-size: 1.5rem; letter-spacing: 2px; }
+    .me-btn { padding: 6px 9px; font-size: 0.75rem; }
+    .me-change { display: none; }
+    .header-add { padding: 8px 12px; font-size: 1rem; letter-spacing: 1px; }
+  }
   .me-overlay { z-index: 400; }
   .me-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .me-choice {
@@ -802,7 +827,10 @@
 
 <header>
   <h1>Remi Famiglia</h1>
-  <button type="button" class="me-btn" id="me-btn" onclick="openMePicker()">📱 Cine ești?</button>
+  <div class="header-actions">
+    <button type="button" class="me-btn" id="me-btn" onclick="openMePicker()">📱 Cine ești?</button>
+    <button type="button" class="header-add" onclick="openAddModal()">+ Joc nou</button>
+  </div>
 </header>
 
 <div class="container">
@@ -2048,7 +2076,7 @@ function setMe(player) {
 function renderMe() {
   const me = getMe();
   document.getElementById('me-btn').innerHTML = me
-    ? `📱 <span style="color:${COLORS[me]}">${me}</span> · schimbă`
+    ? `📱 <span style="color:${COLORS[me]}">${me}</span><span class="me-change"> · schimbă</span>`
     : '📱 Cine ești?';
 }
 

@@ -28,6 +28,7 @@ Browser -> GitHub Pages (static `index.html`) -> Google Apps Script web app -> G
   - **Last N** = points gathered within that window only, cumulative from 0 (the owner wanted recent form, not a zoomed slice of all-time totals), plus a bar chart of each player's total in the window.
 - **Wins view**: a Points / Wins toggle on the chart card. Wins = bar chart of win counts per player within the selected window.
 - **Date display**: "Feb 7" in the current year, "Feb 7, 2025" for past years in the table; chart axis shows the year only at the first game of a new year ("Jan 5 '26").
+- **+ Joc nou** button in the sticky header (Dec 2026): scoring is the most frequent action, so it's reachable without scrolling. It opens the same modal as the Add Game Result button lower on the page. On screens ≤480 px the header gets smaller and the 📱 button hides "· schimbă" so everything fits on one line.
 - **Add Game Result**: single big button opening a modal (all fields start empty every time; the form must fully reset after saving). Date is set automatically to today. This replaced an inline form that kept old values.
 - **Live game, each player on their own phone** (Dec 2026, so the phone no longer has to be passed around):
   - Each phone picks "Eu sunt…" once (`localStorage` key `remiMe`; `-` means "just watching"). The header button 📱 changes it.
