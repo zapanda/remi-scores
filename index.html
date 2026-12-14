@@ -1111,21 +1111,13 @@ function openModal(rowIndex, gameNum) {
   const row = allData.find(r => r['_rowIndex'] === rowIndex);
   if (!row) return;
 
-  editingRow = { rowIndex, gameNum };
+  // Saved scores are FINAL values (Atu / 2x / Winner bonus already included).
+  // Remember who the saved winner was so the +100 is never added twice.
+  editingRow = { rowIndex, gameNum, origWinner: String(row['Winner'] || '').trim() };
 
   document.getElementById('modal-subtitle').textContent = `Game #${gameNum} · editing scores`;
   document.getElementById('modal-date').value = toInputDate(row['Date']);
-  PLAYERS.forEach(p => {
-    const val = row[p] !== undefined ? row[p] : '';
-    document.getElementById('modal-' + p).value = val;
-    // Highlight preset pill if the existing value matches one
-    const wrap = document.getElementById('modal-' + p)?.closest('.modal-field');
-    if (wrap) {
-      wrap.querySelectorAll('.preset').forEach(b => {
-        b.classList.toggle('active', String(b.textContent.trim()) === String(val));
-      });
-    }
-  });
+  syncModalControls(row);
 
   document.getElementById('modal-status').textContent = '';
   document.getElementById('modal-status').className = 'modal-status';
@@ -1152,6 +1144,7 @@ async function saveEdit() {
   const dateVal = document.getElementById('modal-date').value; // YYYY-MM-DD
   const scores = {};
   PLAYERS.forEach(p => { scores[p] = computeFinal('modal-' + p); });
+  const winner = getWinner('modal');
 
   saveBtn.disabled = true;
   deleteBtn.disabled = true;
@@ -1276,6 +1269,8 @@ function toggleWinner(prefix, player) {
   if (!isActive) {
     btn.classList.add('active');
   }
+  // Refresh every player's "= result" preview (winner change affects two players)
+  PLAYERS.forEach(p => updateResult(prefix + '-' + p));
 }
 
 function getWinner(prefix) {
@@ -1358,9 +1353,23 @@ function computeFinal(pid) {
   const winner = document.getElementById(pid + '-winner') && document.getElementById(pid + '-winner').classList.contains('active');
   let val = raw;
   if (atu)    val += 50;
-  if (winner) val += 100;
+  val += winnerBonus(pid, winner);
   if (twoX)   val *= 2;
   return val;
+}
+
+// How much the Winner pill adds to this player's score.
+// Add modal: +100 if Winner is on.
+// Edit modal: the shown score is already final, so the bonus only changes
+// when the winner is changed in this edit: +100 for a new winner,
+// -100 for the saved winner if their Winner pill is turned off.
+function winnerBonus(pid, winnerActive) {
+  if (pid.indexOf('modal-') !== 0 || !editingRow) return winnerActive ? 100 : 0;
+  const player = pid.slice('modal-'.length);
+  const wasWinner = player === editingRow.origWinner;
+  if (winnerActive && !wasWinner) return 100;
+  if (!winnerActive && wasWinner) return -100;
+  return 0;
 }
 
 function updateResult(pid) {
@@ -1370,7 +1379,7 @@ function updateResult(pid) {
   const atu    = document.getElementById(pid + '-atu') && document.getElementById(pid + '-atu').classList.contains('active');
   const twoX   = document.getElementById(pid + '-2x') && document.getElementById(pid + '-2x').classList.contains('active');
   const winner = document.getElementById(pid + '-winner') && document.getElementById(pid + '-winner').classList.contains('active');
-  if (!raw && !atu && !twoX && !winner) { el.textContent = ''; el.className = 'score-result'; return; }
+  if (!raw && !atu && !twoX && !winner && winnerBonus(pid, winner) === 0) { el.textContent = ''; el.className = 'score-result'; return; }
   const final = computeFinal(pid);
   const sign  = final > 0 ? '+' : '';
   el.textContent = '= ' + sign + final;
